@@ -46,7 +46,7 @@ public final class AnimationTrackerFrames {
 
     public static HashMap<String, DirtyTracker> fresh(final List<IBone> bones) {
         final HashMap<String, DirtyTracker> tracker = new HashMap<>();
-        for (final IBone bone : bones) tracker.put(bone.getName(), new DirtyTracker(false, false, false, bone));
+        for (final IBone bone : bones) tracker.put(bone.getName(), SauriaLibCompat.newTracker(bone));
         return tracker;
     }
 
@@ -111,13 +111,14 @@ public final class AnimationTrackerFrames {
                     dirty.hasPositionChanged = false;
                     dirty.hasRotationChanged = false;
                     dirty.hasScaleChanged = false;
+                    SauriaLibCompat.resetOpacity(dirty);
                 }
             } else {
                 tracker.clear();
                 values.clear();
                 for (int index = 0; index < bones.size(); index++) {
                     final IBone bone = bones.get(index);
-                    final DirtyTracker dirty = new DirtyTracker(false, false, false, bone);
+                    final DirtyTracker dirty = SauriaLibCompat.newTracker(bone);
                     tracker.put(bone.getName(), dirty);
                     values.add(dirty);
                 }

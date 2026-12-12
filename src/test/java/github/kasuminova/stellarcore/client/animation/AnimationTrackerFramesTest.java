@@ -40,17 +40,20 @@ class AnimationTrackerFramesTest {
         final HashMap<String, DirtyTracker> actual = frame.prepare(bones);
         assertTrackers(expected, actual);
         final DirtyTracker retained = actual.get("root");
-        retained.hasPositionChanged = true;
-        retained.hasRotationChanged = true;
-        retained.hasScaleChanged = true;
+        // Include SauriaLib's hasOpacityChanged when running against the fork.
+        for (final Field flag : DirtyTracker.class.getFields()) {
+            if (flag.getType() != boolean.class) continue;
+            assertFalse(flag.getBoolean(retained), flag.getName());
+            flag.setBoolean(retained, true);
+        }
         pool.release(frame);
         assertModelsReleased(frame);
         final AnimationTrackerFrames.Frame reused = pool.borrow(bones.size());
         assertSame(frame, reused);
         assertSame(retained, reused.prepare(bones).get("root"));
-        assertFalse(retained.hasPositionChanged);
-        assertFalse(retained.hasRotationChanged);
-        assertFalse(retained.hasScaleChanged);
+        for (final Field flag : DirtyTracker.class.getFields()) {
+            if (flag.getType() == boolean.class) assertFalse(flag.getBoolean(retained), flag.getName());
+        }
         pool.release(reused);
     }
 

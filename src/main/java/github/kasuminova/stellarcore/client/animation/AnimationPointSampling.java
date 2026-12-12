@@ -25,7 +25,11 @@ public final class AnimationPointSampling {
                 break;
             }
         }
-        if (selected == null) selected = frames.get(frames.size() - 1);
+        if (selected == null) {
+            // SauriaLib uses List.getLast(), which throws a different exception for an empty list.
+            if (frames.isEmpty() && SauriaLibCompat.hasOpacity()) throw new java.util.NoSuchElementException();
+            selected = frames.get(frames.size() - 1);
+        }
         double start = selected.getStartValue().get();
         double end = selected.getEndValue().get();
         if (rotation) {

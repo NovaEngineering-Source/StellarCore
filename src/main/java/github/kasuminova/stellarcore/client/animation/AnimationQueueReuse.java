@@ -49,9 +49,11 @@ public final class AnimationQueueReuse {
         for (int index = 0; index < bones.size(); index++) {
             final IBone bone = bones.get(index);
             final BoneAnimationQueue queue = queues.get(bone.getName());
+            final AnimationPointQueue opacity = SauriaLibCompat.opacityQueue(queue);
             if (!ordinary(queue.rotationXQueue) || !ordinary(queue.rotationYQueue) || !ordinary(queue.rotationZQueue)
                 || !ordinary(queue.positionXQueue) || !ordinary(queue.positionYQueue) || !ordinary(queue.positionZQueue)
-                || !ordinary(queue.scaleXQueue) || !ordinary(queue.scaleYQueue) || !ordinary(queue.scaleZQueue)) {
+                || !ordinary(queue.scaleXQueue) || !ordinary(queue.scaleYQueue) || !ordinary(queue.scaleZQueue)
+                || (SauriaLibCompat.hasOpacity() && !ordinary(opacity))) {
                 queues.put(bone.getName(), new BoneAnimationQueue(bone));
                 continue;
             }
@@ -64,6 +66,7 @@ public final class AnimationQueueReuse {
             clear(queue.scaleXQueue);
             clear(queue.scaleYQueue);
             clear(queue.scaleZQueue);
+            if (opacity != null) clear(opacity);
         }
     }
 

@@ -14,6 +14,7 @@ import software.bernie.geckolib3.core.processor.IBone;
 import software.bernie.geckolib3.core.util.Axis;
 import software.bernie.shadowed.eliotlash.mclib.math.IValue;
 
+import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
@@ -49,7 +50,10 @@ class AnimationControllerAllocationReplayTest {
         final BoneAnimationQueue retained = queues.get("root");
         final AnimationPoint point = new AnimationPoint(null, 0D, 1D, 2D, 3D);
         for (final BoneAnimationQueue queue : queues.values()) {
-            for (final AnimationPointQueue axis : axes(queue)) {
+            // Include SauriaLib's opacityQueue when running against the fork.
+            for (final Field field : BoneAnimationQueue.class.getFields()) {
+                if (field.getType() != AnimationPointQueue.class) continue;
+                final AnimationPointQueue axis = (AnimationPointQueue) field.get(queue);
                 axis.add(point);
                 axis.model = queue.bone;
             }
@@ -144,23 +148,17 @@ class AnimationControllerAllocationReplayTest {
     }
 
     private static void assertState(final HashMap<String, BoneAnimationQueue> expected,
-                                    final HashMap<String, BoneAnimationQueue> actual) {
+                                    final HashMap<String, BoneAnimationQueue> actual) throws IllegalAccessException {
         assertEquals(expected.keySet(), actual.keySet());
         for (final String name : expected.keySet()) {
             assertSame(expected.get(name).bone, actual.get(name).bone);
-            final AnimationPointQueue[] expectedAxes = axes(expected.get(name));
-            final AnimationPointQueue[] actualAxes = axes(actual.get(name));
-            for (int i = 0; i < actualAxes.length; i++) {
-                assertEquals(expectedAxes[i], actualAxes[i]);
-                assertNull(actualAxes[i].model);
+            for (final Field field : BoneAnimationQueue.class.getFields()) {
+                if (field.getType() != AnimationPointQueue.class) continue;
+                final AnimationPointQueue axis = (AnimationPointQueue) field.get(actual.get(name));
+                assertEquals(field.get(expected.get(name)), axis, field.getName());
+                assertNull(axis.model, field.getName());
             }
         }
-    }
-
-    private static AnimationPointQueue[] axes(final BoneAnimationQueue queue) {
-        return new AnimationPointQueue[]{queue.rotationXQueue, queue.rotationYQueue, queue.rotationZQueue,
-                queue.positionXQueue, queue.positionYQueue, queue.positionZQueue,
-                queue.scaleXQueue, queue.scaleYQueue, queue.scaleZQueue};
     }
 
     static IBone bone(final String name) {
