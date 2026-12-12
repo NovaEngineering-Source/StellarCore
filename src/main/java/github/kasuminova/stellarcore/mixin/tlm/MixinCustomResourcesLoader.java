@@ -1,6 +1,7 @@
 package github.kasuminova.stellarcore.mixin.tlm;
 
 import com.github.tartaricacid.touhoulittlemaid.client.resources.CustomResourcesLoader;
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.client.pool.TLMCubesItemPool;
 import github.kasuminova.stellarcore.client.pool.TLMPositionTextureVertexPool;
 import org.spongepowered.asm.mixin.Mixin;
@@ -17,6 +18,7 @@ public class MixinCustomResourcesLoader {
         TLMPositionTextureVertexPool.INSTANCE.clear();
     }
 
+    @InlineHead
     @Inject(method = "reloadResources", at = @At("HEAD"))
     private static void injectReloadSourcesPre(final CallbackInfo ci) {
         TLMCubesItemPool.INSTANCE.getWorker().start();

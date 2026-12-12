@@ -1,6 +1,7 @@
 package github.kasuminova.stellarcore.mixin.techguns;
 
 import com.google.gson.JsonObject;
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.common.config.StellarCoreConfig;
 import net.minecraft.inventory.InventoryCrafting;
 import net.minecraft.item.ItemStack;
@@ -31,8 +32,9 @@ public class MixinAmmoSumRecipe {
      * @author Kasumi_Nova
      * @reason getCraftingResult mixin 不掉，那就只能 extend 一个了捏。
      */
+    @InlineHead
     @Inject(method = "parse", at = @At("HEAD"), cancellable = true, remap = false)
-    public void parse(final JsonContext context, final JsonObject json, final CallbackInfoReturnable<IRecipe> cir) {
+    private void parse(final JsonContext context, final JsonObject json, final CallbackInfoReturnable<IRecipe> cir) {
         if (!StellarCoreConfig.BUG_FIXES.techguns.fixAmmoSumRecipeFactory) {
             return;
         }

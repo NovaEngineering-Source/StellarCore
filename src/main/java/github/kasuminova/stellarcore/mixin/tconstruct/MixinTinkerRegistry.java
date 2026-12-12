@@ -1,5 +1,6 @@
 package github.kasuminova.stellarcore.mixin.tconstruct;
 
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.common.config.StellarCoreConfig;
 import github.kasuminova.stellarcore.common.util.HashedItemStack;
 import github.kasuminova.stellarcore.common.util.HashedStackFluidPair;
@@ -44,6 +45,7 @@ public class MixinTinkerRegistry {
     @Shadow(remap = false)
     private static List<ICastingRecipe> basinCastRegistry;
 
+    @InlineHead
     @Inject(method = "getMelting", at = @At("HEAD"), cancellable = true, remap = false)
     private static void injectGetMelting(final ItemStack stack, final CallbackInfoReturnable<MeltingRecipe> cir) {
         if (!StellarCoreConfig.PERFORMANCE.tConstruct.meltingRecipeSearch) {
@@ -73,6 +75,7 @@ public class MixinTinkerRegistry {
         cir.setReturnValue(null);
     }
 
+    @InlineHead
     @Inject(method = "getTableCasting", at = @At("HEAD"), cancellable = true, remap = false)
     private static void injectGetTableCasting(final ItemStack cast, final Fluid fluid, final CallbackInfoReturnable<ICastingRecipe> cir) {
         if (!StellarCoreConfig.PERFORMANCE.tConstruct.tableCastingSearch) {
@@ -102,6 +105,7 @@ public class MixinTinkerRegistry {
         cir.setReturnValue(null);
     }
 
+    @InlineHead
     @Inject(method = "getBasinCasting", at = @At("HEAD"), cancellable = true, remap = false)
     private static void injectGetBasinCasting(final ItemStack cast, final Fluid fluid, final CallbackInfoReturnable<ICastingRecipe> cir) {
         if (!StellarCoreConfig.PERFORMANCE.tConstruct.basinCastingSearch) {

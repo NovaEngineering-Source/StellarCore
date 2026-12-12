@@ -1,5 +1,6 @@
 package github.kasuminova.stellarcore.mixin.minecraft.nbtmaplist;
 
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.common.util.NBTTagBackingList;
 import github.kasuminova.stellarcore.mixin.util.StellarNBTTagList;
 import net.minecraft.nbt.NBTBase;
@@ -74,6 +75,7 @@ public class MixinNBTTagList implements StellarNBTTagList {
         }
     }
 
+    @InlineHead
     @Inject(method = "read", at = @At("HEAD"))
     private void injectRead(final DataInput input, final int depth, final NBTSizeTracker sizeTracker, final CallbackInfo ci) {
         stellar_core$onModified();
@@ -133,6 +135,7 @@ public class MixinNBTTagList implements StellarNBTTagList {
         return copied;
     }
 
+    @InlineHead
     @Inject(method = "equals", at = @At("HEAD"), cancellable = true)
     private void injectEquals(final Object obj, final CallbackInfoReturnable<Boolean> cir) {
         if (!(obj instanceof NBTTagList tag)) {

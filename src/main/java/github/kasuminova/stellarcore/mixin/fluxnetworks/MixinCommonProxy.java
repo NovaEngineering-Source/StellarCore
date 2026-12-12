@@ -1,5 +1,6 @@
 package github.kasuminova.stellarcore.mixin.fluxnetworks;
 
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.common.config.StellarCoreConfig;
 import github.kasuminova.stellarcore.common.util.StellarEnvironment;
 import github.kasuminova.stellarcore.mixin.util.IStellarFluxNetwork;
@@ -20,6 +21,7 @@ import java.util.List;
 @Mixin(value = CommonProxy.class, remap = false)
 public class MixinCommonProxy {
 
+    @InlineHead
     @Inject(method = "onServerTick", at = @At("HEAD"))
     private void injectOnServerTick(final TickEvent.ServerTickEvent event, final CallbackInfo ci) {
         if (!StellarCoreConfig.PERFORMANCE.fluxNetworks.parallelNetworkCalculation || !StellarEnvironment.shouldParallel()) {

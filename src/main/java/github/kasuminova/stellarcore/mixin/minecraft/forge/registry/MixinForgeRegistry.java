@@ -1,5 +1,6 @@
 package github.kasuminova.stellarcore.mixin.minecraft.forge.registry;
 
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.common.config.StellarCoreConfig;
 import github.kasuminova.stellarcore.common.util.StellarLog;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
@@ -24,6 +25,7 @@ public class MixinForgeRegistry {
     private static boolean stellar_core$blackListInitialized = false;
 
     @SuppressWarnings("MethodMayBeStatic")
+    @InlineHead
     @Inject(method = "register", at = @At("HEAD"), cancellable = true)
     private void injectRegister(final IForgeRegistryEntry<?> value, final CallbackInfo ci) {
         if (stellar_core$isInBlackList(value.getRegistryName())) {

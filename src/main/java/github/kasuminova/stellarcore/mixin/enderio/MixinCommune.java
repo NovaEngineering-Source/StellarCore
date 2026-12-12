@@ -2,6 +2,7 @@ package github.kasuminova.stellarcore.mixin.enderio;
 
 import crazypants.enderio.base.farming.registry.Commune;
 import crazypants.enderio.base.farming.registry.Registry;
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.common.config.StellarCoreConfig;
 import github.kasuminova.stellarcore.common.util.HashedItemStack;
 import net.minecraft.item.ItemStack;
@@ -20,6 +21,7 @@ public class MixinCommune {
     @Unique
     private final Map<HashedItemStack, Boolean> stellar_core$cache = new WeakHashMap<>();
 
+    @InlineHead
     @Inject(method = "canPlant", at = @At("HEAD"), cancellable = true)
     private void injectCanPlant(final ItemStack stack, final CallbackInfoReturnable<Boolean> cir) {
         if (!StellarCoreConfig.PERFORMANCE.enderIO.commune) {

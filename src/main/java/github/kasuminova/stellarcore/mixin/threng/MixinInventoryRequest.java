@@ -1,5 +1,6 @@
 package github.kasuminova.stellarcore.mixin.threng;
 
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.common.config.StellarCoreConfig;
 import io.github.phantamanta44.threng.tile.TileLevelMaintainer;
 import net.minecraft.item.ItemStack;
@@ -25,6 +26,7 @@ public class MixinInventoryRequest {
     @Shadow
     private long[] requestBatches;
 
+    @InlineHead
     @Inject(method = "computeDelta", at = @At("HEAD"), cancellable = true)
     private void injectComputeDelta(final int index, final long existing, final CallbackInfoReturnable<Long> cir) {
         if (!StellarCoreConfig.FEATURES.lazyAE2.levelMaintainerRequest) {

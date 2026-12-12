@@ -1,5 +1,6 @@
 package github.kasuminova.stellarcore.mixin.minecraft.forge.bakedquad.vertexdata;
 
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.client.pool.StellarUnpackedDataPool;
 import github.kasuminova.stellarcore.mixin.util.AccessorBakedQuad;
 import net.minecraft.client.renderer.block.model.BakedQuad;
@@ -70,6 +71,7 @@ public class MixinUnpackedBakedQuad extends BakedQuad {
         stellar_core$packAndDrop();
     }
 
+    @InlineHead
     @Inject(method = "pipe", at = @At("HEAD"), cancellable = true, remap = false)
     private void stellar_core$pipePacked(final IVertexConsumer consumer, final CallbackInfo ci) {
         if (!stellar_core$dropped) {
@@ -79,6 +81,7 @@ public class MixinUnpackedBakedQuad extends BakedQuad {
         ci.cancel();
     }
 
+    @InlineHead
     @Inject(method = "getVertexData", at = @At("HEAD"))
     private void injectGetVertexData(final CallbackInfoReturnable<int[]> cir) {
         if (packed) {

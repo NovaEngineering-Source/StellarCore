@@ -1,5 +1,6 @@
 package github.kasuminova.stellarcore.mixin.minecraft.statemapperbase;
 
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.common.config.StellarCoreConfig;
 import github.kasuminova.stellarcore.mixin.util.StellarCoreStateMapper;
 import github.kasuminova.stellarcore.shaded.org.jctools.maps.NonBlockingIdentityHashMap;
@@ -48,6 +49,7 @@ public abstract class MixinStateMapperBase implements StellarCoreStateMapper {
         this.mapStateModelLocations = new Reference2ObjectOpenHashMap<>(STELLAR_CORE$MIN_CONCURRENT_CAP);
     }
 
+    @InlineHead
     @Inject(method = "putStateModelLocations", at = @At("HEAD"), cancellable = true)
     private void stellar_core$putStateModelLocations(Block blockIn, CallbackInfoReturnable<Map<IBlockState, ModelResourceLocation>> cir) {
         final List<IBlockState> validStates = blockIn.getBlockState().getValidStates();

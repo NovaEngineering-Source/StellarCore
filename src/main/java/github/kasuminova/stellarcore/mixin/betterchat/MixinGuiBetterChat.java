@@ -1,6 +1,7 @@
 package github.kasuminova.stellarcore.mixin.betterchat;
 
 import com.llamalad7.betterchat.gui.GuiBetterChat;
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.common.config.StellarCoreConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ChatLine;
@@ -42,6 +43,7 @@ public abstract class MixinGuiBetterChat {
     @Shadow
     public abstract int getChatWidth();
 
+    @InlineHead
     @Inject(method = "setChatLine", at = @At("HEAD"), remap = false)
     private void compactMessage(ITextComponent chatComponent, int chatLineId, int updateCounter, boolean displayOnly, CallbackInfo ci) {
         if (!StellarCoreConfig.FEATURES.betterChat.messageCompat) {

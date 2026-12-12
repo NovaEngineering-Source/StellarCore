@@ -5,6 +5,7 @@ import crazypants.enderio.base.conduit.IClientConduit;
 import crazypants.enderio.base.conduit.IConduit;
 import crazypants.enderio.base.conduit.IServerConduit;
 import crazypants.enderio.conduits.conduit.TileConduitBundle;
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.common.config.StellarCoreConfig;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -29,6 +30,7 @@ public abstract class MixinTileConduitBundle extends TileEntityBase {
 
     @Shadow(remap = false) private List<IClientConduit> clientConduits;
 
+    @InlineHead
     @Inject(method = "doUpdate", at = @At("HEAD"), cancellable = true, remap = false)
     private void injectDoUpdate(final CallbackInfo ci) {
         if (!StellarCoreConfig.PERFORMANCE.enderIOConduits.tileConduitBundle) {

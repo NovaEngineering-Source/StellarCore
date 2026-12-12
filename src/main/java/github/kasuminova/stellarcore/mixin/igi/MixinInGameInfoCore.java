@@ -3,6 +3,7 @@ package github.kasuminova.stellarcore.mixin.igi;
 import com.github.lunatrius.ingameinfo.InGameInfoCore;
 import com.github.lunatrius.ingameinfo.client.gui.overlay.Info;
 import com.github.lunatrius.ingameinfo.handler.ConfigurationHandler;
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.client.util.RenderUtils;
 import github.kasuminova.stellarcore.common.config.StellarCoreConfig;
 import github.kasuminova.stellarcore.mixin.util.IMixinInGameInfoCore;
@@ -52,8 +53,9 @@ public class MixinInGameInfoCore implements IMixinInGameInfoCore {
      * @author Kasumi_Nova
      * @reason 使用 FBO 优化 IGI 渲染性能，帧率越低效果越好。
      */
+    @InlineHead
     @Inject(method = "onTickRender", at = @At("HEAD"), cancellable = true, remap = false)
-    public void onTickRender(final CallbackInfo ci) {
+    private void onTickRender(final CallbackInfo ci) {
         if (!StellarCoreConfig.PERFORMANCE.inGameInfoXML.hudFrameBuffer) {
             stellar_core$clearRenderCache();
             return;

@@ -1,5 +1,6 @@
 package github.kasuminova.stellarcore.mixin.minecraft.resources;
 
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.mixin.util.StellarCoreResourcePack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.DefaultResourcePack;
@@ -18,6 +19,7 @@ public class MixinMinecraft {
     @Shadow
     public DefaultResourcePack defaultResourcePack;
 
+    @InlineHead
     @Inject(method = "refreshResources", at = @At("HEAD"))
     private void injectRefreshResourcesBefore(final CallbackInfo ci) {
         if (defaultResourcePack instanceof StellarCoreResourcePack reloadListener) {

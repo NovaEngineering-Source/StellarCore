@@ -1,6 +1,7 @@
 package github.kasuminova.stellarcore.mixin.ebwizardry;
 
 import electroblob.wizardry.data.DispenserCastingData;
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.common.config.StellarCoreConfig;
 import github.kasuminova.stellarcore.common.mod.Mods;
 import net.minecraft.tileentity.TileEntity;
@@ -18,6 +19,7 @@ import java.util.stream.Collectors;
 @Mixin(value = DispenserCastingData.class, remap = false)
 public abstract class MixinDispenserCastingData {
 
+    @InlineHead
     @Inject(method = "onWorldTickEvent", at = @At("HEAD"), cancellable = true)
     private static void injectOnWorldTickEvent(final TickEvent.WorldTickEvent event, final CallbackInfo ci) {
         if (!StellarCoreConfig.PERFORMANCE.ebWizardry.dispenserCastingData) {

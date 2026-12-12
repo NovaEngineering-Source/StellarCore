@@ -1,6 +1,7 @@
 package github.kasuminova.stellarcore.mixin.botania;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.common.config.StellarCoreConfig;
 import net.minecraft.util.math.BlockPos;
 import org.spongepowered.asm.mixin.Mixin;
@@ -22,6 +23,7 @@ public class MixinTileAlfPortal extends TileMod {
     @Unique
     private long stellar_core$lastPylonCacheUpdate = 0;
 
+    @InlineHead
     @Inject(method = "locatePylons", at = @At("HEAD"), cancellable = true)
     private void injectLocatePylons(final CallbackInfoReturnable<List<BlockPos>> cir) {
         if (!StellarCoreConfig.PERFORMANCE.botania.alfPortalImprovements) {

@@ -1,5 +1,6 @@
 {
     "package": "github.kasuminova.stellarcore.mixin.endercore",
+    "plugin": "github.kasuminova.stellarcore.asm.HeadInjectionPlugin",
     "refmap": "mixins.stellar_core.refmap.json",
     "target": "@env(DEFAULT)",
     "minVersion": "0.8",

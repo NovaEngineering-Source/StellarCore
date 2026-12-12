@@ -1,5 +1,6 @@
 package github.kasuminova.stellarcore.mixin.minecraft.forge.chunkmanager;
 
+import github.kasuminova.stellarcore.asm.InlineHead;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.server.management.PlayerChunkMap;
 import net.minecraft.server.management.PlayerChunkMapEntry;
@@ -22,6 +23,7 @@ public class MixinPlayerChunkMap {
     @Final
     private List<PlayerChunkMapEntry> entries;
 
+    @InlineHead
     @Inject(method = "getChunkIterator", at = @At("HEAD"), cancellable = true)
     private void injectGetChunkIterator(final CallbackInfoReturnable<Iterator<Chunk>> cir) {
         final List<Chunk> validChunks = (this.entries.size() > 500 ? this.entries.parallelStream() : this.entries.stream())

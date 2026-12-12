@@ -1,5 +1,6 @@
 package github.kasuminova.stellarcore.mixin.fluxnetworks;
 
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.common.config.StellarCoreConfig;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
@@ -38,8 +39,9 @@ public class MixinConnectionTransfer {
      * @author Kasumi_Nova
      * @reason Selective judgement
      */
+    @InlineHead
     @Inject(method = "sendToTile", at = @At("HEAD"), cancellable = true)
-    public void sendToTile(final long amount, final boolean simulate, final CallbackInfoReturnable<Long> cir) {
+    private void sendToTile(final long amount, final boolean simulate, final CallbackInfoReturnable<Long> cir) {
         if (!StellarCoreConfig.PERFORMANCE.fluxNetworks.connectionTransfer) {
             return;
         }

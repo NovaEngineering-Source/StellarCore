@@ -1,5 +1,6 @@
 package github.kasuminova.stellarcore.mixin.astralsorcery;
 
+import github.kasuminova.stellarcore.asm.InlineHead;
 import hellfirepvp.astralsorcery.common.util.ParticleEffectWatcher;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
@@ -22,14 +23,16 @@ public class MixinParticleEffectWatcher {
     @Unique
     private final Int2ObjectMap<Set<BlockPos>> stellar_core$worldWatch = new Int2ObjectOpenHashMap<>();
 
+    @InlineHead
     @Inject(method = "tick", at = @At("HEAD"), cancellable = true)
-    public void injectTick(final TickEvent.Type type, final Object[] context, final CallbackInfo ci) {
+    private void injectTick(final TickEvent.Type type, final Object[] context, final CallbackInfo ci) {
         stellar_core$worldWatch.computeIfAbsent(((World) context[0]).provider.getDimension(), (key) -> new ObjectOpenHashSet<>()).clear();
         ci.cancel();
     }
 
+    @InlineHead
     @Inject(method = "mayFire", at = @At("HEAD"), cancellable = true)
-    public void injectMayFire(final World world, final BlockPos pos, final CallbackInfoReturnable<Boolean> cir) {
+    private void injectMayFire(final World world, final BlockPos pos, final CallbackInfoReturnable<Boolean> cir) {
         int dimId = world.provider.getDimension();
         Set<BlockPos> worldPos = stellar_core$worldWatch.computeIfAbsent(dimId, (key) -> new ObjectOpenHashSet<>());
         cir.setReturnValue(!worldPos.contains(pos) && worldPos.add(pos));

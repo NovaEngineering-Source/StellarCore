@@ -5,6 +5,7 @@ import crazypants.enderio.conduits.conduit.power.IPowerConduit;
 import crazypants.enderio.conduits.conduit.power.NetworkPowerManager;
 import crazypants.enderio.conduits.conduit.power.PowerConduitNetwork;
 import crazypants.enderio.conduits.conduit.power.PowerTracker;
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.common.config.StellarCoreConfig;
 import github.kasuminova.stellarcore.mixin.util.ICapBankSupply;
 import github.kasuminova.stellarcore.mixin.util.IStellarNetworkPowerManager;
@@ -84,8 +85,9 @@ public abstract class MixinNetworkPowerManager implements IStellarNetworkPowerMa
      * @author Kasumi_Nova
      * @reason Rewrite to parallel exec.
      */
+    @InlineHead
     @Inject(method = "doApplyRecievedPower", at = @At("HEAD"), cancellable = true)
-    public void doApplyRecievedPower(final Profiler theProfiler, final CallbackInfo ci) {
+    private void doApplyRecievedPower(final Profiler theProfiler, final CallbackInfo ci) {
         if (!StellarCoreConfig.PERFORMANCE.enderIOConduits.networkPowerManager) {
             return;
         }

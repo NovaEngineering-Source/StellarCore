@@ -1,5 +1,6 @@
 package github.kasuminova.stellarcore.mixin.geckolib;
 
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.client.animation.AnimationTrackerAccess;
 import github.kasuminova.stellarcore.client.animation.AnimationTrackerFrames;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
@@ -88,6 +89,7 @@ public abstract class MixinAnimationProcessorTrackers implements AnimationTracke
         return null;
     }
 
+    @InlineHead
     @Inject(method = "clearModelRendererList", at = @At("HEAD"), require = 1)
     private void stellar_core$invalidateModelTrackers(final CallbackInfo ci) {
         stellar_core$trackerPool.invalidate();

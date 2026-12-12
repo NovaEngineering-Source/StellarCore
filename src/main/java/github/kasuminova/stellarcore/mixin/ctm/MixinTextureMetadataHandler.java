@@ -1,5 +1,6 @@
 package github.kasuminova.stellarcore.mixin.ctm;
 
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.common.config.StellarCoreConfig;
 import github.kasuminova.stellarcore.common.util.StellarEnvironment;
 import github.kasuminova.stellarcore.shaded.org.jctools.maps.NonBlockingIdentityHashMap;
@@ -71,8 +72,9 @@ public abstract class MixinTextureMetadataHandler {
      * @reason Parallel loading
      */
     @SuppressWarnings("deprecation")
+    @InlineHead
     @Inject(method = "onModelBake", at = @At("HEAD"), cancellable = true)
-    public void onModelBake(final ModelBakeEvent event, final CallbackInfo ci) {
+    private void onModelBake(final ModelBakeEvent event, final CallbackInfo ci) {
         if (!StellarCoreConfig.PERFORMANCE.ctm.textureMetadataHandler || !StellarEnvironment.shouldParallel()) {
             return;
         }

@@ -1,6 +1,7 @@
 package github.kasuminova.stellarcore.mixin.minecraft.resources;
 
 import com.llamalad7.mixinextras.sugar.Local;
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.client.resource.ClasspathAssetIndex;
 import github.kasuminova.stellarcore.mixin.util.StellarCoreMutableResourceManager;
 import net.minecraft.client.Minecraft;
@@ -28,6 +29,7 @@ public class MixinModelLoader extends ModelBakery {
         super(null, null, null);
     }
 
+    @InlineHead
     @Inject(method = "setupModelRegistry", at = @At("HEAD"))
     private void stellar_core$ensureClasspathIndexReady(final CallbackInfoReturnable<IRegistry<ModelResourceLocation, IBakedModel>> cir) {
         if (this.resourceManager instanceof StellarCoreMutableResourceManager) {

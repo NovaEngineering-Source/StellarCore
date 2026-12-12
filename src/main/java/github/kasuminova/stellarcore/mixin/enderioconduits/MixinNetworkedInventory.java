@@ -5,6 +5,7 @@ import crazypants.enderio.base.filter.item.IItemFilter;
 import crazypants.enderio.conduits.conduit.item.IItemConduit;
 import crazypants.enderio.conduits.conduit.item.NetworkedInventory;
 import crazypants.enderio.util.Prep;
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.common.config.StellarCoreConfig;
 import github.kasuminova.stellarcore.mixin.util.CachedItemConduit;
 import net.minecraft.item.ItemStack;
@@ -89,8 +90,9 @@ public abstract class MixinNetworkedInventory {
         return startSize - res.getCount();
     }
 
+    @InlineHead
     @Inject(method = "doTransfer", at = @At("HEAD"), cancellable = true, remap = false)
-    public void doTransfer(final IItemHandler inventory,
+    private void doTransfer(final IItemHandler inventory,
                            final ItemStack extractedItem,
                            final int slot,
                            final CallbackInfoReturnable<Boolean> cir) {

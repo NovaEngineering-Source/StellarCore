@@ -1,5 +1,6 @@
 package github.kasuminova.stellarcore.mixin.mekanism;
 
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.common.config.StellarCoreConfig;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import mekanism.api.Coord4D;
@@ -26,8 +27,9 @@ public abstract class MixinEnergyNetwork extends DynamicNetwork<EnergyAcceptorWr
     @Unique
     private final Set<EnergyAcceptorTarget> stellar_core$targets = new ObjectOpenHashSet<>();
 
+    @InlineHead
     @Inject(method = "tickEmit", at = @At("HEAD"), cancellable = true, remap = false)
-    public void injectTickEmit(final double energyToSend, final CallbackInfoReturnable<Double> cir) {
+    private void injectTickEmit(final double energyToSend, final CallbackInfoReturnable<Double> cir) {
         if (!StellarCoreConfig.PERFORMANCE.mekanism.energyNetwork) {
             return;
         }

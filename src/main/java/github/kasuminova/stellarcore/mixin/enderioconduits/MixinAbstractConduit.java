@@ -2,6 +2,7 @@ package github.kasuminova.stellarcore.mixin.enderioconduits;
 
 import crazypants.enderio.base.conduit.IConduitBundle;
 import crazypants.enderio.conduits.conduit.AbstractConduit;
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.common.config.StellarCoreConfig;
 import net.minecraft.world.World;
 import org.spongepowered.asm.mixin.Mixin;
@@ -29,8 +30,9 @@ public abstract class MixinAbstractConduit {
      * @author Kasumi_Nova
      * @reason 移除 Profiler 部分。
      */
+    @InlineHead
     @Inject(method = "updateEntity", at = @At("HEAD"), cancellable = true, remap = false)
-    public void updateEntity(final World world, final CallbackInfo ci) {
+    private void updateEntity(final World world, final CallbackInfo ci) {
         if (!StellarCoreConfig.PERFORMANCE.enderIOConduits.abstractConduit) {
             return;
         }

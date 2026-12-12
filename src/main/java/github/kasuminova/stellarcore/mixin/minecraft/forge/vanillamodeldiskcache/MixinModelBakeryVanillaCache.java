@@ -1,5 +1,6 @@
 package github.kasuminova.stellarcore.mixin.minecraft.forge.vanillamodeldiskcache;
 
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.client.model.vanillacache.VanillaModelDiskCache;
 import net.minecraft.client.renderer.block.model.ModelBakery;
 import net.minecraft.client.renderer.block.model.ModelBlock;
@@ -30,6 +31,7 @@ public abstract class MixinModelBakeryVanillaCache {
     @Unique
     private static final long AWAIT_PREPARED_MILLIS = 5000L;
 
+    @InlineHead
     @Inject(method = "loadModel", at = @At("HEAD"), cancellable = true)
     private void stellar_core$serveFromDiskCache(final ResourceLocation location,
                                                  final CallbackInfoReturnable<ModelBlock> cir) {

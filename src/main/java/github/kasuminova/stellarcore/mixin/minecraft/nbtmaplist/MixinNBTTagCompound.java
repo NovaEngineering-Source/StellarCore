@@ -1,5 +1,6 @@
 package github.kasuminova.stellarcore.mixin.minecraft.nbtmaplist;
 
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.common.util.NBTTagBackingMap;
 import github.kasuminova.stellarcore.mixin.util.StellarNBTTagCompound;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
@@ -84,6 +85,7 @@ public abstract class MixinNBTTagCompound extends NBTBase implements StellarNBTT
         this.stellar_core$uid = stellar_core$UID.incrementAndGet();
     }
 
+    @InlineHead
     @Inject(method = "read", at = @At("HEAD"))
     private void injectRead(final DataInput input, final int depth, final NBTSizeTracker sizeTracker, final CallbackInfo ci) {
         stellar_core$onModified();
@@ -125,6 +127,7 @@ public abstract class MixinNBTTagCompound extends NBTBase implements StellarNBTT
      * @author Kasumi_Nova
      * @reason Ensure unique.
      */
+    @InlineHead
     @Inject(method = "merge", at = @At("HEAD"))
     private void injectMerge(final NBTTagCompound other, final CallbackInfo ci) {
         stellar_core$onModified();
@@ -166,6 +169,7 @@ public abstract class MixinNBTTagCompound extends NBTBase implements StellarNBTT
         return copied;
     }
 
+    @InlineHead
     @Inject(method = "equals", at = @At("HEAD"), cancellable = true)
     private void injectEquals(final Object obj, final CallbackInfoReturnable<Boolean> cir) {
         if (!(obj instanceof NBTTagCompound tag)) {

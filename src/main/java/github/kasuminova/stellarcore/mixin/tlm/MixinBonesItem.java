@@ -2,6 +2,7 @@ package github.kasuminova.stellarcore.mixin.tlm;
 
 import com.github.tartaricacid.touhoulittlemaid.client.model.pojo.BonesItem;
 import com.github.tartaricacid.touhoulittlemaid.client.model.pojo.CubesItem;
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.client.pool.TLMCubesItemPool;
 import github.kasuminova.stellarcore.common.config.StellarCoreConfig;
 import github.kasuminova.stellarcore.mixin.util.CanonicalizationCubesItem;
@@ -29,16 +30,19 @@ public class MixinBonesItem {
     @Unique
     private boolean stellar_core$canonicalized = false;
 
+    @InlineHead
     @Inject(method = "getCubes", at = @At("HEAD"))
     private void injectGetCubes(final CallbackInfoReturnable<List<CubesItem>> cir) {
         stellar_core$canonicalize();
     }
 
+    @InlineHead
     @Inject(method = "getPivot", at = @At("HEAD"))
     private void injectGetPivot(final CallbackInfoReturnable<List<Float>> cir) {
         stellar_core$canonicalize();
     }
 
+    @InlineHead
     @Inject(method = "getRotation", at = @At("HEAD"))
     private void injectGetRotation(final CallbackInfoReturnable<List<Float>> cir) {
         stellar_core$canonicalize();

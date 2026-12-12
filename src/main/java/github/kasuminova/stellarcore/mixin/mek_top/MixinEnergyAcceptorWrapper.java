@@ -1,5 +1,6 @@
 package github.kasuminova.stellarcore.mixin.mek_top;
 
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.common.config.StellarCoreConfig;
 import github.kasuminova.stellarcore.common.integration.fluxnetworks.FluxPlugAcceptor;
 import github.kasuminova.stellarcore.common.mod.Mods;
@@ -20,6 +21,7 @@ public class MixinEnergyAcceptorWrapper {
     @Unique
     private static final boolean s_loadFlux = Mods.FN.loaded();
 
+    @InlineHead
     @Inject(method = "get", at = @At("HEAD"), cancellable = true, remap = false)
     private static void injectGet(final TileEntity tileEntity, final EnumFacing side, final CallbackInfoReturnable<EnergyAcceptorWrapper> cir) {
         if (!StellarCoreConfig.FEATURES.mekanism.fluxNetworksSupport || !s_loadFlux) {

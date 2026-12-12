@@ -1,5 +1,6 @@
 package github.kasuminova.stellarcore.mixin.fluxnetworks;
 
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.common.config.StellarCoreConfig;
 import github.kasuminova.stellarcore.common.util.RandomUtils;
 import org.spongepowered.asm.mixin.Mixin;
@@ -16,6 +17,7 @@ import java.util.Map;
 @Mixin(value = FluxNetworkCache.class, remap = false)
 public class MixinFluxNetworkCache {
 
+    @InlineHead
     @Inject(method = "getUniqueID", at = @At("HEAD"), cancellable = true)
     private void injectGetUniqueID(final CallbackInfoReturnable<Integer> cir) {
         if (!StellarCoreConfig.FEATURES.fluxNetworks.randomNetworkUniqueID) {

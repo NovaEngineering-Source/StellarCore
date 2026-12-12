@@ -1,5 +1,6 @@
 package github.kasuminova.stellarcore.mixin.minecraft.stitcher;
 
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.client.texture.StitcherCache;
 import github.kasuminova.stellarcore.common.config.StellarCoreConfig;
 import github.kasuminova.stellarcore.common.util.StellarLog;
@@ -25,6 +26,7 @@ public class MixinTextureMap {
     @Shadow
     private Map<String, TextureAtlasSprite> mapRegisteredSprites;
 
+    @InlineHead
     @Inject(method = "loadSprites", at = @At("HEAD"))
     private void injectLoadSpritesResetTracker(final IResourceManager resourceManager, final ITextureMapPopulator iconCreatorIn, final CallbackInfo ci) {
         // Ensure StitcherCache can resolve the correct cache on reloads.

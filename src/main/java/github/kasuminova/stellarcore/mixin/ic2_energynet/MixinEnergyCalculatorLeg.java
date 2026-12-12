@@ -1,5 +1,6 @@
 package github.kasuminova.stellarcore.mixin.ic2_energynet;
 
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.common.config.StellarCoreConfig;
 import github.kasuminova.stellarcore.common.config.category.Performance.IndustrialCraft2.EnergyCalculatorLegParallelMode;
 import github.kasuminova.stellarcore.common.mod.Mods;
@@ -63,8 +64,9 @@ public abstract class MixinEnergyCalculatorLeg implements IStellarEnergyCalculat
      * @author Kasumi_Nova
      * @reason Parallel calculation
      */
+    @InlineHead
     @Inject(method = "runSyncStep(Lic2/core/energy/grid/EnergyNetLocal;)Z", at = @At("HEAD"), cancellable = true)
-    public void runSyncStep(final EnergyNetLocal enet, final CallbackInfoReturnable<Boolean> cir) {
+    private void runSyncStep(final EnergyNetLocal enet, final CallbackInfoReturnable<Boolean> cir) {
         if (!StellarCoreConfig.PERFORMANCE.industrialCraft2.energyCalculatorLeg || !StellarEnvironment.shouldParallel()) {
             return;
         }

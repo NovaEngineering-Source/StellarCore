@@ -2,6 +2,7 @@ package github.kasuminova.stellarcore.mixin.minecraft.forge.objmodel;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.client.model.obj.OBJBakeCacheKey;
 import github.kasuminova.stellarcore.common.config.StellarCoreConfig;
 import github.kasuminova.stellarcore.shaded.org.jctools.maps.NonBlockingHashMap;
@@ -45,6 +46,7 @@ public class MixinOBJModel {
     @Unique
     private NonBlockingHashMap<OBJBakeCacheKey, IBakedModel> stellar_core$bakeCache;
 
+    @InlineHead
     @Inject(method = "process", at = @At("HEAD"), cancellable = true, remap = false)
     private void stellar_core$processFromCache(final ImmutableMap<String, String> customData,
                                                final CallbackInfoReturnable<IModel> cir) {
@@ -82,6 +84,7 @@ public class MixinOBJModel {
         }
     }
 
+    @InlineHead
     @Inject(method = "retexture", at = @At("HEAD"), cancellable = true, remap = false)
     private void stellar_core$retextureFromCache(final ImmutableMap<String, String> textures,
                                                  final CallbackInfoReturnable<IModel> cir) {
@@ -119,6 +122,7 @@ public class MixinOBJModel {
         }
     }
 
+    @InlineHead
     @Inject(method = "bake", at = @At("HEAD"), cancellable = true, remap = false)
     private void stellar_core$bakeFromCache(final IModelState state, final VertexFormat format,
                                             final Function<ResourceLocation, TextureAtlasSprite> bakedTextureGetter,

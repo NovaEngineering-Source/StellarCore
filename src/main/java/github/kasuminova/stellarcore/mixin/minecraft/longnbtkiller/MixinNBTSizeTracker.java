@@ -1,5 +1,6 @@
 package github.kasuminova.stellarcore.mixin.minecraft.longnbtkiller;
 
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.common.config.StellarCoreConfig;
 import github.kasuminova.stellarcore.common.util.StellarLog;
 import io.netty.util.internal.ThrowableUtil;
@@ -28,6 +29,7 @@ public class MixinNBTSizeTracker {
         this.max = Integer.MAX_VALUE;
     }
 
+    @InlineHead
     @Inject(method = "read", at = @At("HEAD"), cancellable = true)
     private void injectRead(final long bits, final CallbackInfo ci) {
         ci.cancel();

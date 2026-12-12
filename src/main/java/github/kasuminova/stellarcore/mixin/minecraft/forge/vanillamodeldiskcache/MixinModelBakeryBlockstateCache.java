@@ -2,6 +2,7 @@ package github.kasuminova.stellarcore.mixin.minecraft.forge.vanillamodeldiskcach
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.client.model.vanillacache.BlockstateCapture;
 import github.kasuminova.stellarcore.client.model.vanillacache.TeeingResource;
 import github.kasuminova.stellarcore.client.model.vanillacache.VanillaModelDiskCache;
@@ -18,6 +19,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(ModelBakery.class)
 public abstract class MixinModelBakeryBlockstateCache {
 
+    @InlineHead
     @Inject(method = "loadMultipartMBD", at = @At("HEAD"), cancellable = true)
     private void stellar_core$serveFromDiskCache(final ResourceLocation location,
                                                  final ResourceLocation fileIn,

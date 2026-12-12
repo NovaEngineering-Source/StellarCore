@@ -1,6 +1,7 @@
 package github.kasuminova.stellarcore.mixin.ic2;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import github.kasuminova.stellarcore.asm.InlineHead;
 import ic2.core.util.ReflectionUtil;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
@@ -23,6 +24,7 @@ public class MixinReflectionUtil {
     @Unique
     private static final ThreadLocal<Class<?>> STELLAR_CORE$CURRENT_SEARCH_CLASS = new ThreadLocal<>();
 
+    @InlineHead
     @Inject(method = "getFieldRecursive(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/reflect/Field;", at = @At("HEAD"), cancellable = true)
     private static void injectGetFieldRecursive(final Class<?> clazz, final String fieldName, final CallbackInfoReturnable<Field> cir) {
         Optional<Field> cached = STELLAR_CORE$FIELD_CACHE.computeIfAbsent(clazz, (key) -> new Object2ObjectOpenHashMap<>()).get(fieldName);

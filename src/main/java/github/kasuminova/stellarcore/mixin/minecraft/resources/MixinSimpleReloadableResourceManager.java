@@ -1,5 +1,6 @@
 package github.kasuminova.stellarcore.mixin.minecraft.resources;
 
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.client.resource.DirectoryPathIndex;
 import github.kasuminova.stellarcore.client.resource.ResourceExistingCache;
 import github.kasuminova.stellarcore.client.resource.ZipEntryIndex;
@@ -68,6 +69,7 @@ public abstract class MixinSimpleReloadableResourceManager implements StellarCor
         this.stellar_core$loadingPackDomains = new ThreadLocal<>();
     }
 
+    @InlineHead
     @Inject(method = "reloadResources", at = @At("HEAD"))
     private void stellar_core$openResourceCache(final List<IResourcePack> resourcePacks, final CallbackInfo ci) {
         ResourceExistingCache.enableCache();
@@ -99,6 +101,7 @@ public abstract class MixinSimpleReloadableResourceManager implements StellarCor
         }
     }
 
+    @InlineHead
     @Inject(method = "reloadResourcePack", at = @At("HEAD"))
     private void stellar_core$prepareResourcePackReload(final IResourcePack resourcePack, final CallbackInfo ci) {
         this.stellar_core$loadingPackDomains.remove();
@@ -152,6 +155,7 @@ public abstract class MixinSimpleReloadableResourceManager implements StellarCor
         }
     }
 
+    @InlineHead
     @Inject(method = "getResource", at = @At("HEAD"), cancellable = true)
     private void stellar_core$getResource(final ResourceLocation location,
                                           final CallbackInfoReturnable<IResource> cir) throws IOException {
@@ -173,6 +177,7 @@ public abstract class MixinSimpleReloadableResourceManager implements StellarCor
         }
     }
 
+    @InlineHead
     @Inject(method = "getAllResources", at = @At("HEAD"), cancellable = true)
     private void stellar_core$getAllResources(final ResourceLocation location,
                                               final CallbackInfoReturnable<List<IResource>> cir) throws IOException {
@@ -194,6 +199,7 @@ public abstract class MixinSimpleReloadableResourceManager implements StellarCor
         }
     }
 
+    @InlineHead
     @Inject(method = "getResourceDomains", at = @At("HEAD"), cancellable = true)
     private void stellar_core$getResourceDomains(final CallbackInfoReturnable<Set<String>> cir) {
         cir.setReturnValue(this.stellar_core$publishedState.domains());

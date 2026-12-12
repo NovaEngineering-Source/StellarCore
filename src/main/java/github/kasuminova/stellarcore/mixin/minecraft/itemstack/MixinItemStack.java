@@ -1,5 +1,6 @@
 package github.kasuminova.stellarcore.mixin.minecraft.itemstack;
 
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.common.itemstack.ItemStackCapInitTask;
 import github.kasuminova.stellarcore.common.itemstack.ItemStackCapInitializer;
 import github.kasuminova.stellarcore.common.itemstack.SharedEmptyTag;
@@ -118,6 +119,7 @@ public abstract class MixinItemStack implements StellarItemStack {
     // Capability Load Injection
     // ===========================================================================
 
+    @InlineHead
     @Inject(method = "writeToNBT", at = @At("HEAD"))
     private void injectWriteToNBT(final NBTTagCompound nbt, final CallbackInfoReturnable<NBTTagCompound> cir) {
         stellar_core$ensureCapInitialized();
@@ -140,6 +142,7 @@ public abstract class MixinItemStack implements StellarItemStack {
         return stack;
     }
 
+    @InlineHead
     @Inject(method = "hasCapability", at = @At("HEAD"), remap = false, cancellable = true)
     private void injectHasCapability(final Capability<?> capability, final EnumFacing facing, final CallbackInfoReturnable<Boolean> cir) {
         if (isEmpty) {
@@ -148,6 +151,7 @@ public abstract class MixinItemStack implements StellarItemStack {
         stellar_core$ensureCapInitialized();
     }
 
+    @InlineHead
     @Inject(method = "getCapability", at = @At("HEAD"), remap = false, cancellable = true)
     private void injectGetCapability(final Capability<?> capability, final EnumFacing facing, final CallbackInfoReturnable<Object> cir) {
         if (isEmpty) {
@@ -160,6 +164,7 @@ public abstract class MixinItemStack implements StellarItemStack {
     }
 
     @SuppressWarnings("DataFlowIssue")
+    @InlineHead
     @Inject(method = "areCapsCompatible", at = @At("HEAD"), remap = false, cancellable = true)
     private void injectAreCapsCompatible(final ItemStack other, final CallbackInfoReturnable<Boolean> cir) {
         stellar_core$ensureCapInitialized();

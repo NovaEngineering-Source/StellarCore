@@ -3,6 +3,7 @@ package github.kasuminova.stellarcore.mixin.minecraft.forge;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSetMultimap;
 import com.google.common.collect.SetMultimap;
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.common.util.StellarEnvironment;
 import net.minecraftforge.fml.common.ModContainer;
 import net.minecraftforge.fml.common.discovery.ASMDataTable;
@@ -41,12 +42,13 @@ public abstract class MixinASMDataTable {
      * @author Kasumi_Nova
      * @reason 使用系统一半的 CPU 而不是全部 CPU，防止系统冻结。
      */
+    @InlineHead
     @Inject(method = "getAnnotationsFor", at = @At("HEAD"), remap = false, cancellable = true)
-    public void getAnnotationsFor(final ModContainer container, final CallbackInfoReturnable<SetMultimap<String, ASMDataTable.ASMData>> cir) {
+    private void getAnnotationsFor(final ModContainer container, final CallbackInfoReturnable<SetMultimap<String, ASMDataTable.ASMData>> cir) {
         if (stellar_core$initializingData.get()) {
             return;
         }
-        stellar_core$getAnnotationsForInternal(container, cir);
+        cir.setReturnValue(stellar_core$getAnnotationsForInternal(container));
     }
 
     @Redirect(
@@ -67,26 +69,23 @@ public abstract class MixinASMDataTable {
     }
 
     @Unique
-    private void stellar_core$getAnnotationsForInternal(final ModContainer container, final CallbackInfoReturnable<SetMultimap<String, ASMDataTable.ASMData>> cir) {
+    private SetMultimap<String, ASMDataTable.ASMData> stellar_core$getAnnotationsForInternal(final ModContainer container) {
         if (containerAnnotationData != null) {
-            cir.setReturnValue(containerAnnotationData.get(container));
-            return;
+            return containerAnnotationData.get(container);
         }
 
         synchronized (ASMDataTable.class) {
             if (containerAnnotationData != null) {
-                cir.setReturnValue(containerAnnotationData.get(container));
-                return;
+                return containerAnnotationData.get(container);
             }
             // 确保不会因为内存屏障丢失赋值。
             if (stellar_core$atomicRef.get() != null) {
                 containerAnnotationData = stellar_core$atomicRef.get();
-                cir.setReturnValue(containerAnnotationData.get(container));
             }
             stellar_core$initializeData(container);
         }
 
-        cir.setReturnValue(containerAnnotationData.get(container));
+        return containerAnnotationData.get(container);
     }
 
     @Unique

@@ -1,5 +1,6 @@
 package github.kasuminova.stellarcore.mixin.minecraft.resources;
 
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.client.resource.ClasspathAssetIndex;
 import github.kasuminova.stellarcore.mixin.util.StellarCoreResourcePack;
 import github.kasuminova.stellarcore.shaded.org.jctools.maps.NonBlockingHashMap;
@@ -48,8 +49,9 @@ public abstract class MixinDefaultResourcePack implements StellarCoreResourcePac
      * @author Kasumi_Nova
      * @reason Cache
      */
+    @InlineHead
     @Inject(method = "resourceExists", at = @At("HEAD"), cancellable = true)
-    public void resourceExists(final ResourceLocation location, final CallbackInfoReturnable<Boolean> cir) {
+    private void resourceExists(final ResourceLocation location, final CallbackInfoReturnable<Boolean> cir) {
         if (location == null) {
             cir.setReturnValue(false);
             return;

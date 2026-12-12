@@ -1,5 +1,6 @@
 package github.kasuminova.stellarcore.mixin.minecraft.resources;
 
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.client.resource.ZipEntryIndex;
 import github.kasuminova.stellarcore.mixin.util.StellarCoreFileResourcePackAccessor;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
@@ -37,11 +38,13 @@ public abstract class MixinFileResourcePack extends AbstractResourcePack impleme
         super(resourcePackFileIn);
     }
 
+    @InlineHead
     @Inject(method = "getResourcePackZipFile", at = @At("HEAD"), cancellable = true)
     private void stellar_core$safeZipFile(final CallbackInfoReturnable<ZipFile> cir) throws IOException {
         cir.setReturnValue(stellar_core$getResourcePackZipFile());
     }
 
+    @InlineHead
     @Inject(method = "hasResourceName", at = @At("HEAD"), cancellable = true)
     private void stellar_core$indexedResourceName(final String name, final CallbackInfoReturnable<Boolean> cir) {
         final int indexed = ZipEntryIndex.lookup(this.resourcePackFile, name);
@@ -50,6 +53,7 @@ public abstract class MixinFileResourcePack extends AbstractResourcePack impleme
         }
     }
 
+    @InlineHead
     @Inject(method = "getResourceDomains", at = @At("HEAD"), cancellable = true)
     private void stellar_core$cachedResourceDomains(final CallbackInfoReturnable<Set<String>> cir) {
         synchronized (stellar_core$zipFileLock) {
@@ -87,6 +91,7 @@ public abstract class MixinFileResourcePack extends AbstractResourcePack impleme
         }
     }
 
+    @InlineHead
     @Inject(method = "close", at = @At("HEAD"))
     private void stellar_core$closeZipFile(final CallbackInfo ci) throws IOException {
         ZipEntryIndex.invalidate(this.resourcePackFile);

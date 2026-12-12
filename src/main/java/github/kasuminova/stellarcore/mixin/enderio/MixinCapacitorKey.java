@@ -1,6 +1,7 @@
 package github.kasuminova.stellarcore.mixin.enderio;
 
 import crazypants.enderio.base.capacitor.CapacitorKey;
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.common.config.StellarCoreConfig;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -16,6 +17,7 @@ public abstract class MixinCapacitorKey {
     @Unique
     private String stellar_core$legacyName;
 
+    @InlineHead
     @Inject(method = "getLegacyName", at = @At("HEAD"), cancellable = true)
     private void stellar_core$cachedLegacyName(final CallbackInfoReturnable<String> cir) {
         if (!StellarCoreConfig.PERFORMANCE.enderIO.capacitorKeyLegacyNameCache) {

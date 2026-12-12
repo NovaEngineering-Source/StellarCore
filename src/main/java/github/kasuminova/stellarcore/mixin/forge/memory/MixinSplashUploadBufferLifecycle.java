@@ -1,5 +1,6 @@
 package github.kasuminova.stellarcore.mixin.forge.memory;
 
+import github.kasuminova.stellarcore.asm.InlineHead;
 import net.minecraftforge.fml.client.SplashProgress;
 import org.lwjgl.BufferUtils;
 import org.spongepowered.asm.mixin.Final;
@@ -22,6 +23,7 @@ public abstract class MixinSplashUploadBufferLifecycle {
     @Shadow
     private static Thread thread;
 
+    @InlineHead
     @Inject(method = "start", at = @At("HEAD"), require = 1)
     private static void stellar_core$restoreUploadBuffer(final CallbackInfo ci) {
         if (buf == null) buf = BufferUtils.createIntBuffer(4194304);

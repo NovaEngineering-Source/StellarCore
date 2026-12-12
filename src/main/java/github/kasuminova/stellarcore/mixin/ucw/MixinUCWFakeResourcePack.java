@@ -1,5 +1,6 @@
 package github.kasuminova.stellarcore.mixin.ucw;
 
+import github.kasuminova.stellarcore.asm.InlineHead;
 import net.minecraft.client.resources.IResourcePack;
 import net.minecraft.util.ResourceLocation;
 import org.spongepowered.asm.mixin.Mixin;
@@ -17,15 +18,17 @@ import java.io.InputStream;
 @Mixin(UCWFakeResourcePack.class)
 public abstract class MixinUCWFakeResourcePack implements IResourcePack {
 
+    @InlineHead
     @Inject(method = "resourceExists", at = @At("HEAD"), cancellable = true)
-    public void stellar_core$restrictResourceExists(final ResourceLocation location, final CallbackInfoReturnable<Boolean> cir) {
+    private void stellar_core$restrictResourceExists(final ResourceLocation location, final CallbackInfoReturnable<Boolean> cir) {
         if (location != null && !this.getResourceDomains().contains(location.getNamespace())) {
             cir.setReturnValue(Boolean.FALSE);
         }
     }
 
+    @InlineHead
     @Inject(method = "getInputStream", at = @At("HEAD"))
-    public void stellar_core$restrictGetInputStream(final ResourceLocation location, final CallbackInfoReturnable<InputStream> cir) throws FileNotFoundException {
+    private void stellar_core$restrictGetInputStream(final ResourceLocation location, final CallbackInfoReturnable<InputStream> cir) throws FileNotFoundException {
         if (location != null && !this.getResourceDomains().contains(location.getNamespace())) {
             throw new FileNotFoundException(location.toString());
         }

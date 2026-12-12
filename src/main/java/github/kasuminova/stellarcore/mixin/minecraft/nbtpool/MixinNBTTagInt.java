@@ -1,5 +1,6 @@
 package github.kasuminova.stellarcore.mixin.minecraft.nbtpool;
 
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.common.pool.NBTTagPrimitivePool;
 import github.kasuminova.stellarcore.mixin.util.StellarPooledNBT;
 import net.minecraft.nbt.NBTTagInt;
@@ -33,9 +34,10 @@ public abstract class MixinNBTTagInt implements StellarPooledNBT {
      * @author Kasumi_Nova
      * @reason Constant Tag.
      */
+    @InlineHead
     @Inject(method = "equals", at = @At("HEAD"), cancellable = true)
     @SuppressWarnings("RedundantCast")
-    public void equals(final Object obj, final CallbackInfoReturnable<Boolean> cir) {
+    private void equals(final Object obj, final CallbackInfoReturnable<Boolean> cir) {
         if (obj == (Object) this) {
             cir.setReturnValue(Boolean.TRUE);
         }

@@ -1,6 +1,7 @@
 package github.kasuminova.stellarcore.mixin.appeng;
 
 import appeng.me.cache.CraftingGridCache;
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.common.config.StellarCoreConfig;
 import github.kasuminova.stellarcore.common.itemstack.ItemStackCapInitializer;
 import org.spongepowered.asm.mixin.Mixin;
@@ -15,6 +16,7 @@ public class MixinCraftingGridCache {
     /**
      * Prevents a large number of ItemStacks from loading.
      */
+    @InlineHead
     @Inject(method = "onUpdateTick", at = @At("HEAD"))
     private void injectOnUpdateTickStart(final CallbackInfo ci) {
         if (!StellarCoreConfig.PERFORMANCE.vanilla.asyncItemStackCapabilityInit) {

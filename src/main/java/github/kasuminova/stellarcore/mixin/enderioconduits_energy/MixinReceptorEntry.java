@@ -4,6 +4,7 @@ import crazypants.enderio.base.power.IPowerInterface;
 import crazypants.enderio.base.power.PowerHandlerUtil;
 import crazypants.enderio.conduits.conduit.power.IPowerConduit;
 import crazypants.enderio.conduits.conduit.power.PowerConduitNetwork;
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.common.config.StellarCoreConfig;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
@@ -35,6 +36,7 @@ public class MixinReceptorEntry {
     @Nonnull
     EnumFacing direction;
 
+    @InlineHead
     @Inject(method = "getPowerInterface", at = @At("HEAD"), cancellable = true)
     private void getPowerInterface(final CallbackInfoReturnable<IPowerInterface> cir) {
         if (!StellarCoreConfig.PERFORMANCE.enderIOConduits.networkPowerManager) {

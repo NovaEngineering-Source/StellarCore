@@ -1,5 +1,6 @@
 package github.kasuminova.stellarcore.mixin.minecraft.blockfaceuv;
 
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.client.pool.BlockFaceUVsPool;
 import net.minecraft.client.renderer.block.model.BlockFaceUV;
 import org.spongepowered.asm.mixin.Mixin;
@@ -21,6 +22,7 @@ public class MixinBlockFaceUV {
         }
     }
 
+    @InlineHead
     @Inject(method = "setUvs", at = @At("HEAD"))
     private void injectSetUV(final float[] uvsIn, final CallbackInfo ci) {
         if (this.uvs == null) {

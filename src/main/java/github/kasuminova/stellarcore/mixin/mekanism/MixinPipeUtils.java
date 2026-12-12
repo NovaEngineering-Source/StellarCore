@@ -1,5 +1,6 @@
 package github.kasuminova.stellarcore.mixin.mekanism;
 
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.common.config.StellarCoreConfig;
 import mekanism.common.base.target.FluidHandlerTarget;
 import mekanism.common.util.CapabilityUtils;
@@ -24,6 +25,7 @@ public class MixinPipeUtils {
      * @author Kasumi_Nova
      * @reason 没有 HashSet 就没有伤害。
      */
+    @InlineHead
     @Inject(method = "emit", at = @At("HEAD"), cancellable = true, remap = false)
     private static void emit(final Set<EnumFacing> sides, final FluidStack stack, final TileEntity from, final CallbackInfoReturnable<Integer> cir) {
         if (!StellarCoreConfig.PERFORMANCE.mekanism.pipeUtils) {

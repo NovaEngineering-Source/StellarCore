@@ -1,5 +1,6 @@
 package github.kasuminova.stellarcore.mixin.fluxnetworks;
 
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.common.config.StellarCoreConfig;
 import github.kasuminova.stellarcore.common.util.StellarEnvironment;
 import github.kasuminova.stellarcore.common.util.StellarLog;
@@ -79,8 +80,9 @@ public abstract class MixinFluxNetworkServer extends FluxNetworkBase implements 
      * @author Kasumi_Nova
      * @reason Parallel Execution
      */
+    @InlineHead
     @Inject(method = "onEndServerTick", at = @At("HEAD"), cancellable = true)
-    public void onEndServerTick(final CallbackInfo ci) {
+    private void onEndServerTick(final CallbackInfo ci) {
         if (!StellarCoreConfig.PERFORMANCE.fluxNetworks.parallelNetworkCalculation || !StellarEnvironment.shouldParallel()) {
             return;
         }
@@ -152,6 +154,7 @@ public abstract class MixinFluxNetworkServer extends FluxNetworkBase implements 
         }
     }
 
+    @InlineHead
     @Inject(method = "addNewMember", at = @At("HEAD"), cancellable = true)
     private void injectAddNewMember(final String name, final CallbackInfo ci) {
         if (!StellarCoreConfig.BUG_FIXES.fluxNetworks.synchronize) {
@@ -174,6 +177,7 @@ public abstract class MixinFluxNetworkServer extends FluxNetworkBase implements 
         }
     }
 
+    @InlineHead
     @Inject(method = "removeMember", at = @At("HEAD"), cancellable = true)
     private void injectRemoveMember(final UUID uuid, final CallbackInfo ci) {
         if (!StellarCoreConfig.BUG_FIXES.fluxNetworks.synchronize) {
@@ -186,6 +190,7 @@ public abstract class MixinFluxNetworkServer extends FluxNetworkBase implements 
         }
     }
 
+    @InlineHead
     @Inject(method = "getValidMember", at = @At("HEAD"), cancellable = true)
     private void injectGetValidMember(final UUID player, final CallbackInfoReturnable<Optional<NetworkMember>> cir) {
         if (!StellarCoreConfig.BUG_FIXES.fluxNetworks.synchronize) {

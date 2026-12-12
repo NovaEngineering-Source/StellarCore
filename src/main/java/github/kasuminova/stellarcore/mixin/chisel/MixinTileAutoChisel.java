@@ -1,5 +1,6 @@
 package github.kasuminova.stellarcore.mixin.chisel;
 
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.common.config.StellarCoreConfig;
 import github.kasuminova.stellarcore.common.util.HashedItemStack;
 import net.minecraft.item.ItemStack;
@@ -78,6 +79,7 @@ public class MixinTileAutoChisel {
         return variation;
     }
 
+    @InlineHead
     @Inject(method = "mergeOutput", at = @At("HEAD"), remap = false)
     private void injectMergeOutput(final ItemStack stack, final CallbackInfo ci) {
         if (!StellarCoreConfig.PERFORMANCE.chisel.autoChiselImprovements) {
@@ -86,6 +88,7 @@ public class MixinTileAutoChisel {
         stellar_core$interval = Math.max(stellar_core$interval - 5, 20);
     }
 
+    @InlineHead
     @Inject(method = "setSourceSlot", at = @At("HEAD"), remap = false)
     private void injectSetSourceSlot(final int slot, final CallbackInfo ci) {
         if (!StellarCoreConfig.PERFORMANCE.chisel.autoChiselImprovements) {

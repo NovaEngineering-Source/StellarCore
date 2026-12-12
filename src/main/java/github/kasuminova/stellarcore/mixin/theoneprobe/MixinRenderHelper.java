@@ -1,5 +1,6 @@
 package github.kasuminova.stellarcore.mixin.theoneprobe;
 
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.common.config.StellarCoreConfig;
 import mcjty.theoneprobe.TheOneProbe;
 import mcjty.theoneprobe.rendering.RenderHelper;
@@ -19,6 +20,7 @@ public class MixinRenderHelper {
      * @author Kasumi_Nova
      * @reason 防止渲染实体后头部乱动。
      */
+    @InlineHead
     @Inject(method = "renderEntity", at = @At("HEAD"), cancellable = true, remap = false)
     private static void renderEntity(final Entity entity, final int xPos, final int yPos, final float scale, final CallbackInfo ci) {
         if (!StellarCoreConfig.BUG_FIXES.theOneProbe.fixRenderHelper) {

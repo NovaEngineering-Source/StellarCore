@@ -1,5 +1,6 @@
 package github.kasuminova.stellarcore.mixin.tconstruct;
 
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.common.config.StellarCoreConfig;
 import github.kasuminova.stellarcore.mixin.util.TinkerRegistryUtils;
 import net.minecraftforge.fluids.Fluid;
@@ -36,6 +37,7 @@ public class MixinTileSmeltery {
     @Shadow(remap = false)
     protected SmelteryTank liquids;
 
+    @InlineHead
     @Inject(method = "alloyAlloys", at = @At("HEAD" ), cancellable = true, remap = false)
     private void injectAlloyAlloys(final CallbackInfo ci) {
         if (!StellarCoreConfig.PERFORMANCE.tConstruct.tileSmelteryAlloyRecipeSearch) {

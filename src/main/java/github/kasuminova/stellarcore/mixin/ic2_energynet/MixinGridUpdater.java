@@ -1,5 +1,6 @@
 package github.kasuminova.stellarcore.mixin.ic2_energynet;
 
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.common.config.StellarCoreConfig;
 import github.kasuminova.stellarcore.common.util.StellarEnvironment;
 import github.kasuminova.stellarcore.mixin.util.IC2EnergySyncCalcTask;
@@ -73,8 +74,9 @@ public class MixinGridUpdater {
      * @author Kasumi_Nova
      * @reason Parallel Calculation
      */
+    @InlineHead
     @Inject(method = "startTransferCalc", at = @At("HEAD"), cancellable = true)
-    void startTransferCalc(final CallbackInfo ci) {
+    private void startTransferCalc(final CallbackInfo ci) {
         if (!StellarCoreConfig.PERFORMANCE.industrialCraft2.energyCalculatorLeg || !StellarEnvironment.shouldParallel()) {
             return;
         }

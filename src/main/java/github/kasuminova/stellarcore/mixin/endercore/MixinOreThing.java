@@ -1,6 +1,7 @@
 package github.kasuminova.stellarcore.mixin.endercore;
 
 import com.enderio.core.common.util.NNList;
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.common.config.StellarCoreConfig;
 import github.kasuminova.stellarcore.common.util.HashedItemStack;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
@@ -56,8 +57,9 @@ public class MixinOreThing {
         }
     }
 
+    @InlineHead
     @Inject(method = "is(Lnet/minecraft/item/ItemStack;)Z", at = @At("HEAD"), cancellable = true, remap = false)
-    public void injectItemStackIs(final ItemStack stack, final CallbackInfoReturnable<Boolean> cir) {
+    private void injectItemStackIs(final ItemStack stack, final CallbackInfoReturnable<Boolean> cir) {
         if (!StellarCoreConfig.PERFORMANCE.enderCore.oreThing) {
             return;
         }
@@ -71,8 +73,9 @@ public class MixinOreThing {
         cir.setReturnValue(stellar_core$hashedItem.contains(item) || stellar_core$hashedItemWithMeta.contains(HashedItemStack.ofMetaUnsafe(stack)));
     }
 
+    @InlineHead
     @Inject(method = "is(Lnet/minecraft/item/Item;)Z", at = @At("HEAD"), cancellable = true, remap = false)
-    public void injectItemIs(final Item item, final CallbackInfoReturnable<Boolean> cir) {
+    private void injectItemIs(final Item item, final CallbackInfoReturnable<Boolean> cir) {
         if (!StellarCoreConfig.PERFORMANCE.enderCore.oreThing) {
             return;
         }

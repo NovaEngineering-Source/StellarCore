@@ -1,5 +1,6 @@
 package github.kasuminova.stellarcore.mixin.tconstruct;
 
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.common.config.StellarCoreConfig;
 import github.kasuminova.stellarcore.shaded.org.jctools.maps.NonBlockingHashMap;
 import github.kasuminova.stellarcore.shaded.org.jctools.maps.NonBlockingHashSet;
@@ -61,6 +62,7 @@ public class MixinCustomTextureCreator {
         texturePartMapping = new NonBlockingHashMap<>();
     }
 
+    @InlineHead
     @Inject(method = "registerTextureForPart", at = @At("HEAD"), cancellable = true, remap = false)
     private static void stellar_core$registerTextureForPart(final ResourceLocation texture, final IToolPart toolPart, final CallbackInfo ci) {
         if (!stellar_core$concurrentCollections()) {
@@ -72,6 +74,7 @@ public class MixinCustomTextureCreator {
         CustomTextureCreator.registerTexture(texture);
     }
 
+    @InlineHead
     @Inject(method = "createMaterialTextures", at = @At("HEAD"), cancellable = true, remap = false)
     private void stellar_core$parallelCreateMaterialTextures(final TextureMap map, final CallbackInfo ci) {
         if (!StellarCoreConfig.PERFORMANCE.tConstruct.parallelMaterialTextureGen

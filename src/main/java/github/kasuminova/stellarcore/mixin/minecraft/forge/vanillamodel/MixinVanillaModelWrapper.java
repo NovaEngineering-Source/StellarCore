@@ -1,6 +1,7 @@
 package github.kasuminova.stellarcore.mixin.minecraft.forge.vanillamodel;
 
 import com.google.common.collect.ImmutableMap;
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.common.config.StellarCoreConfig;
 import github.kasuminova.stellarcore.shaded.org.jctools.maps.NonBlockingHashMap;
 import github.kasuminova.stellarcore.shaded.org.jctools.maps.NonBlockingHashSet;
@@ -28,6 +29,7 @@ public abstract class MixinVanillaModelWrapper {
     @Unique
     private NonBlockingHashSet<ImmutableMap<String, String>> stellar_core$isolatedVariants;
 
+    @InlineHead
     @Inject(method = "retexture(Lcom/google/common/collect/ImmutableMap;)Lnet/minecraftforge/client/model/ModelLoader$VanillaModelWrapper;", at = @At("HEAD"), remap = false)
     private void stellar_core$retextureFromCache(final ImmutableMap<String, String> textures,
                                                  final CallbackInfoReturnable<IModel> cir) {

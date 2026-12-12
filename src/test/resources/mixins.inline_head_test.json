@@ -1,0 +1,8 @@
+{
+    "required": true,
+    "package": "github.kasuminova.stellarcore.asm.integration.mixin",
+    "plugin": "github.kasuminova.stellarcore.asm.HeadInjectionPlugin",
+    "minVersion": "0.8",
+    "compatibilityLevel": "JAVA_8",
+    "mixins": ["HeadMixin"]
+}

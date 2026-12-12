@@ -1,0 +1,7 @@
+{
+    "required": true,
+    "package": "github.kasuminova.stellarcore.asm.integration.mixin",
+    "minVersion": "0.8",
+    "compatibilityLevel": "JAVA_8",
+    "mixins": ["HeadMixin"]
+}

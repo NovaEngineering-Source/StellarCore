@@ -1,6 +1,7 @@
 package github.kasuminova.stellarcore.mixin.tconstruct;
 
 import com.google.gson.JsonParseException;
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.common.config.StellarCoreConfig;
 import github.kasuminova.stellarcore.shaded.org.jctools.maps.NonBlockingHashMap;
 import net.minecraft.client.resources.IResourceManager;
@@ -44,6 +45,7 @@ public class MixinModifierModelLoader {
     @Unique
     private volatile boolean stellar_core$cacheLoaded;
 
+    @InlineHead
     @Inject(method = "loadModel", at = @At("HEAD"), cancellable = true, remap = false)
     private void stellar_core$loadModel(final ResourceLocation modelLocation, final CallbackInfoReturnable<IModel> cir) {
         if (!stellar_core$concurrent()) {

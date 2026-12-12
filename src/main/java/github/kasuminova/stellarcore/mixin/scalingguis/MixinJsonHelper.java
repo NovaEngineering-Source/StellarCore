@@ -2,6 +2,7 @@ package github.kasuminova.stellarcore.mixin.scalingguis;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.common.config.StellarCoreConfig;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -26,6 +27,7 @@ public class MixinJsonHelper {
      * @author Kasumi_Nova
      * @reason 在迭代器里面用 {@link List#remove(Object)} 是不行的捏。
      */
+    @InlineHead
     @Inject(method = "getKeyList", at = @At("HEAD"), cancellable = true, remap = false)
     @SuppressWarnings("unchecked")
     private static void getKeyList(final JsonObject jsonObjectIn, final CallbackInfoReturnable<List<String>> cir) {

@@ -9,6 +9,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.internal.Streams;
 import com.google.gson.stream.JsonWriter;
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.common.config.StellarCoreConfig;
 import github.kasuminova.stellarcore.common.util.UTF8FileReader;
 import github.kasuminova.stellarcore.common.util.UTF8FileWriter;
@@ -41,6 +42,7 @@ public class MixinDataManager {
      * @author Kasumi_Nova
      * @reason Use UTF-8 Encoder
      */
+    @InlineHead
     @Inject(method = "saveConfig", at = @At("HEAD"), cancellable = true, remap = false)
     private static void saveConfig(final CallbackInfo ci) throws IOException {
         if (!StellarCoreConfig.BUG_FIXES.customStartingGear.dataManager) {
@@ -83,6 +85,7 @@ public class MixinDataManager {
      * @author Kasumi_Nova
      * @reason Use UTF-8 Encoder
      */
+    @InlineHead
     @Inject(method = "loadConfig", at = @At("HEAD"), cancellable = true, remap = false)
     private static void loadConfig(final CallbackInfo ci) throws IOException {
         if (!StellarCoreConfig.BUG_FIXES.customStartingGear.dataManager) {

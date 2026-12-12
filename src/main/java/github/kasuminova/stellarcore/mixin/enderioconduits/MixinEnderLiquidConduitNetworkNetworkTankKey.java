@@ -1,5 +1,6 @@
 package github.kasuminova.stellarcore.mixin.enderioconduits;
 
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.common.config.StellarCoreConfig;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
@@ -25,6 +26,7 @@ public class MixinEnderLiquidConduitNetworkNetworkTankKey {
         stellar_core$hashCodeCache = hashCode;
     }
 
+    @InlineHead
     @Inject(method = "hashCode", at = @At("HEAD"), cancellable = true)
     private void injectHashCode(final CallbackInfoReturnable<Integer> cir) {
         if (!StellarCoreConfig.PERFORMANCE.enderIOConduits.networkTankKeyHashCodeCache) {

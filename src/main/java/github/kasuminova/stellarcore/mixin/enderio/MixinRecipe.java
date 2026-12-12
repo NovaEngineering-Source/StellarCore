@@ -3,6 +3,7 @@ package github.kasuminova.stellarcore.mixin.enderio;
 import crazypants.enderio.base.recipe.IRecipeInput;
 import crazypants.enderio.base.recipe.MachineRecipeInput;
 import crazypants.enderio.base.recipe.Recipe;
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.common.config.StellarCoreConfig;
 import github.kasuminova.stellarcore.common.util.HashedItemStack;
 import net.minecraft.item.ItemStack;
@@ -34,6 +35,7 @@ public class MixinRecipe {
     @Unique
     private final Map<Fluid, Boolean> stellar_core$anyInputFluidCache = new WeakHashMap<>();
 
+    @InlineHead
     @Inject(method = "isAnyInput", at = @At("HEAD"), cancellable = true)
     private void injectIsAnyInput(final MachineRecipeInput realInput, final CallbackInfoReturnable<Boolean> cir) {
         if (!StellarCoreConfig.PERFORMANCE.enderIO.recipe) {

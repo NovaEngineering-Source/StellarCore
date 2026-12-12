@@ -1,5 +1,6 @@
 package github.kasuminova.stellarcore.mixin.nco;
 
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.common.config.StellarCoreConfig;
 import github.kasuminova.stellarcore.common.util.HashedItemStack;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -37,6 +38,7 @@ public abstract class MixinBasicRecipeHandler extends AbstractRecipeHandler<Basi
     @Unique
     private volatile Map<FluidStack, List<BasicRecipe>> stellar_core$fluidRecipeCache = null;
 
+    @InlineHead
     @Inject(method = "isValidItemInput(Lnet/minecraft/item/ItemStack;I)Z", at = @At("HEAD"), cancellable = true)
     private void injectIsValidItemInput(final ItemStack stack, final int slot, final CallbackInfoReturnable<Boolean> cir) {
         if (!StellarCoreConfig.PERFORMANCE.nuclearCraftOverhauled.basicRecipeImprovements) {
@@ -45,6 +47,7 @@ public abstract class MixinBasicRecipeHandler extends AbstractRecipeHandler<Basi
         cir.setReturnValue(stellar_core$isValidItemInput(stack, slot));
     }
 
+    @InlineHead
     @Inject(method = "isValidFluidInput(Lnet/minecraftforge/fluids/FluidStack;I)Z", at = @At("HEAD"), cancellable = true)
     private void injectIsValidFluidInput(final FluidStack stack, final int tankNumber, final CallbackInfoReturnable<Boolean> cir) {
         if (!StellarCoreConfig.PERFORMANCE.nuclearCraftOverhauled.basicRecipeImprovements) {

@@ -1,5 +1,6 @@
 package github.kasuminova.stellarcore.mixin.ic2;
 
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.common.config.StellarCoreConfig;
 import ic2.core.util.StackUtil;
 import net.minecraft.item.ItemStack;
@@ -28,6 +29,7 @@ public class MixinStackUtil {
         return StackUtil.isInventoryTile(te, side.getOpposite());
     }
 
+    @InlineHead
     @Inject(method = "isEmpty(Lnet/minecraft/item/ItemStack;)Z", at = @At("HEAD"), cancellable = true)
     private static void injectIsEmpty(final ItemStack stack, final CallbackInfoReturnable<Boolean> cir) {
         if (stack == null || stack.isEmpty()) {

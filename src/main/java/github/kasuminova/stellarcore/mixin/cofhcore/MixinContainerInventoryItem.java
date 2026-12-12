@@ -2,6 +2,7 @@ package github.kasuminova.stellarcore.mixin.cofhcore;
 
 import cofh.core.gui.container.ContainerInventoryItem;
 import cofh.core.gui.slot.SlotLocked;
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.common.config.StellarCoreConfig;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.ClickType;
@@ -19,6 +20,7 @@ public abstract class MixinContainerInventoryItem extends Container {
 
     @Shadow(remap = false) @Final protected int containerIndex;
 
+    @InlineHead
     @Inject(method = "slotClick", at = @At("HEAD"), cancellable = true, remap = false)
     private void injectSlotClick(final int slotIndex,
                                  final int mouseButton,

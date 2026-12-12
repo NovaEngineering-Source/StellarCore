@@ -1,5 +1,6 @@
 package github.kasuminova.stellarcore.mixin.minecraft.stitcher;
 
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.client.texture.StitcherCache;
 import github.kasuminova.stellarcore.common.util.StellarLog;
 import net.minecraft.client.renderer.texture.Stitcher;
@@ -36,6 +37,7 @@ public abstract class MixinStitcher {
     @Unique
     private long stellar_core$startTime;
 
+    @InlineHead
     @Inject(method = "doStitch", at = @At("HEAD"), cancellable = true)
     private void injectDoStitch(final CallbackInfo ci) {
         stellar_core$startTime = System.currentTimeMillis();

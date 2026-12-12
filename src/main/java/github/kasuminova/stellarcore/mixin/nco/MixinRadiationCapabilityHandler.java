@@ -1,5 +1,6 @@
 package github.kasuminova.stellarcore.mixin.nco;
 
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.common.config.StellarCoreConfig;
 import nc.capability.radiation.RadiationCapabilityHandler;
 import org.spongepowered.asm.mixin.Mixin;
@@ -13,32 +14,36 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @SuppressWarnings("MethodMayBeStatic")
 @Mixin(RadiationCapabilityHandler.class)
 public class MixinRadiationCapabilityHandler {
+    @InlineHead
     @Inject(method = "attachEntityRadiationCapability", at = @At("HEAD"), cancellable = true, remap = false)
-    public void onAttachEntityRadiationCapability(CallbackInfo ci) {
+    private void onAttachEntityRadiationCapability(CallbackInfo ci) {
         if (!StellarCoreConfig.FEATURES.nuclearCraftOverhauled.removeRadiationCapabilityHandler) {
             return;
         }
         ci.cancel();
     }
 
+    @InlineHead
     @Inject(method = "attachChunkRadiationCapability", at = @At("HEAD"), cancellable = true, remap = false)
-    public void onAttachChunkRadiationCapability(CallbackInfo ci) {
+    private void onAttachChunkRadiationCapability(CallbackInfo ci) {
         if (!StellarCoreConfig.FEATURES.nuclearCraftOverhauled.removeRadiationCapabilityHandler) {
             return;
         }
         ci.cancel();
     }
 
+    @InlineHead
     @Inject(method = "attachTileRadiationCapability", at = @At("HEAD"), cancellable = true, remap = false)
-    public void onAttachTileRadiationCapability(CallbackInfo ci) {
+    private void onAttachTileRadiationCapability(CallbackInfo ci) {
         if (!StellarCoreConfig.FEATURES.nuclearCraftOverhauled.removeRadiationCapabilityHandler) {
             return;
         }
         ci.cancel();
     }
 
+    @InlineHead
     @Inject(method = "attachStackRadiationCapability", at = @At("HEAD"), cancellable = true, remap = false)
-    public void onAttachStackRadiationCapability(CallbackInfo ci) {
+    private void onAttachStackRadiationCapability(CallbackInfo ci) {
         if (!StellarCoreConfig.FEATURES.nuclearCraftOverhauled.removeRadiationCapabilityHandler) {
             return;
         }

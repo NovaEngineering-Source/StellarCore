@@ -3,6 +3,7 @@ package github.kasuminova.stellarcore.mixin.extrabotany;
 import com.meteor.extrabotany.common.block.fluid.ModFluid;
 import com.meteor.extrabotany.common.block.tile.TileManaLiquefaction;
 import com.meteor.extrabotany.common.core.config.ConfigHandler;
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.common.config.StellarCoreConfig;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
@@ -43,8 +44,9 @@ public abstract class MixinTileManaLiquefaction extends TileMod {
      * @author Kasumi_Nova
      * @reason 修复液态魔力溢出。
      */
+    @InlineHead
     @Inject(method = "update", at = @At("HEAD"), cancellable = true)
-    public void update(final CallbackInfo ci) {
+    private void update(final CallbackInfo ci) {
         if (!StellarCoreConfig.BUG_FIXES.extraBotany.tileManaLiquefaction) {
             return;
         }

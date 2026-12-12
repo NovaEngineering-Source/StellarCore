@@ -1,5 +1,6 @@
 package github.kasuminova.stellarcore.mixin.botania;
 
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.common.config.StellarCoreConfig;
 import net.minecraft.entity.Entity;
 import net.minecraft.item.ItemStack;
@@ -34,6 +35,7 @@ public abstract class MixinTileRuneAltar extends TileSimpleInventory {
     @Unique
     private boolean stellar_core$shouldGetEntities = true;
 
+    @InlineHead
     @Inject(method = "updateRecipe", at = @At("HEAD"), cancellable = true, remap = false)
     private void injectUpdateRecipe(final CallbackInfo ci) {
         if (!StellarCoreConfig.PERFORMANCE.botania.runeAltarImprovements) {

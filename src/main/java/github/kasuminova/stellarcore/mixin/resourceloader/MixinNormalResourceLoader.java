@@ -1,5 +1,6 @@
 package github.kasuminova.stellarcore.mixin.resourceloader;
 
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.client.resource.DirectoryPathIndex;
 import github.kasuminova.stellarcore.common.config.StellarCoreConfig;
 import github.kasuminova.stellarcore.common.util.StellarLog;
@@ -31,6 +32,7 @@ public class MixinNormalResourceLoader implements StellarCoreResourcePack {
     @Unique
     private volatile boolean stellar_core$cacheEnabled;
 
+    @InlineHead
     @Inject(method = "resourceExists", at = @At("HEAD"), remap = true, cancellable = true)
     private void stellar_core$useDirectoryIndex(@Nullable final ResourceLocation rl,
                                                final CallbackInfoReturnable<Boolean> cir) {

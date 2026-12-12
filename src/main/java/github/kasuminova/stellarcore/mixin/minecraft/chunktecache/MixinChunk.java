@@ -1,6 +1,7 @@
 package github.kasuminova.stellarcore.mixin.minecraft.chunktecache;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.common.util.BlockPosSet;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.tileentity.TileEntity;
@@ -28,6 +29,7 @@ public class MixinChunk {
     @Unique
     private final Set<BlockPos> stellar_core$invalidTESet = BlockPosSet.create();
 
+    @InlineHead
     @Inject(method = "createNewTileEntity", at = @At("HEAD"), cancellable = true)
     private void injectCreateNewTileEntity(final BlockPos pos, final CallbackInfoReturnable<TileEntity> cir) {
         if (world.isRemote || !world.getMinecraftServer().isCallingFromMinecraftThread()) {

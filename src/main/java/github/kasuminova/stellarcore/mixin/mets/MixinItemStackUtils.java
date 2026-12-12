@@ -1,5 +1,6 @@
 package github.kasuminova.stellarcore.mixin.mets;
 
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.common.config.StellarCoreConfig;
 import ic2.api.item.IElectricItem;
 import ic2.core.util.Util;
@@ -14,6 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(ItemStackUtils.class)
 public class MixinItemStackUtils {
 
+    @InlineHead
     @Inject(method = "getCurrentTex", at = @At("HEAD"), cancellable = true, remap = false)
     private static void injectGetCurrentTex(final ItemStack stack, final int texLevel, final CallbackInfoReturnable<Integer> cir) {
         if (!StellarCoreConfig.FEATURES.ic2.electricItemNonDurability || !(stack.getItem() instanceof IElectricItem eItem)) {

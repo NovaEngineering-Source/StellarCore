@@ -1,5 +1,6 @@
 package github.kasuminova.stellarcore.mixin.minecraft.resources;
 
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.client.resource.DirectoryPathIndex;
 import github.kasuminova.stellarcore.client.resource.ZipEntryIndex;
 import github.kasuminova.stellarcore.common.config.StellarCoreConfig;
@@ -50,8 +51,9 @@ public abstract class MixinAbstractResourcePack implements StellarCoreResourcePa
      * lazy ZipFile initialization of FileResourcePack must not poison later lookups, misses
      * are simply re-probed on the next call.
      */
+    @InlineHead
     @Inject(method = "resourceExists", at = @At("HEAD"), cancellable = true)
-    public void injectResourceExists(final ResourceLocation location, final CallbackInfoReturnable<Boolean> cir) {
+    private void injectResourceExists(final ResourceLocation location, final CallbackInfoReturnable<Boolean> cir) {
         if (!stellar_core$cacheEnabled) {
             return;
         }
