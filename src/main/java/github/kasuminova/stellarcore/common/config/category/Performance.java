@@ -574,6 +574,12 @@ public class Performance {
         @Config.Name("ChunkManager")
         public boolean chunkManager = true;
 
+        @Config.Comment("(Server Performance) After Forge's clumping threshold, only track changed sections instead of individual block coordinates.")
+        @Config.RequiresMcRestart
+        @Config.LangKey("stellar_core.config.performance.forge.coalesceChunkBlockChanges")
+        @Config.Name("CoalesceChunkBlockChanges")
+        public boolean coalesceChunkBlockChanges = true;
+
         @Config.Comment({
                 "(Client Performance | Experimental) Deduplicate unpackedData array to optimise memory usage, with significant optimisation for some mods.",
                 "Works in most cases, but may cause rendering issues with models in some mods."

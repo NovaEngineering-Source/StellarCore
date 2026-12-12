@@ -17,6 +17,7 @@ import java.util.function.BooleanSupplier;
 import static github.kasuminova.stellarcore.mixin.util.ModLoaderEarly.isClassPresent;
 
 @SuppressWarnings("unused")
+@IFMLLoadingPlugin.TransformerExclusions("github.kasuminova.stellarcore.asm.")
 public class StellarCoreEarlyMixinLoader implements IFMLLoadingPlugin {
     private static final Map<String, BooleanSupplier> MIXIN_CONFIGS = new LinkedHashMap<>();
 
@@ -111,11 +112,9 @@ public class StellarCoreEarlyMixinLoader implements IFMLLoadingPlugin {
         }
     }
 
-    // Noop
-
     @Override
     public String[] getASMTransformerClass() {
-        return new String[0];
+        return new String[]{"github.kasuminova.stellarcore.asm.PlayerChunkMapEntryTransformer"};
     }
 
     @Override
