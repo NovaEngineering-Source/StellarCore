@@ -44,7 +44,18 @@ jobs:
         run: ./gradlew build -Pmod_version="${RELEASE_VERSION}"
 
       - name: Create GitHub release
-        run: gh release create "$RELEASE_TAG" "build/libs/StellarCore-${RELEASE_VERSION}.jar" --title "$RELEASE_TAG" --generate-notes
+        run: |
+          release_args=(--title "$RELEASE_TAG")
+          if [[ -f CHANGELOG.md ]]; then
+            release_args+=(--notes-file CHANGELOG.md)
+          else
+            release_args+=(--generate-notes)
+          fi
+          version="${RELEASE_VERSION,,}"
+          if [[ "$version" == *alpha* || "$version" == *beta* || "$version" == *pre* || "$version" == *rc* ]]; then
+            release_args+=(--prerelease)
+          fi
+          gh release create "$RELEASE_TAG" "build/libs/StellarCore-${RELEASE_VERSION}.jar" "${release_args[@]}"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
