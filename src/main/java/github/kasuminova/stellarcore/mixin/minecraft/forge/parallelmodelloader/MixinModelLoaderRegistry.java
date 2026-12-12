@@ -178,7 +178,7 @@ public abstract class MixinModelLoaderRegistry implements ConcurrentModelLoaderR
                     stellar_core$cache.put(location, model);
                 }
             } else {
-                if (!stellar_core$concurrent) {
+                if (!stellar_core$concurrent && !StellarCoreConfig.FEATURES.vanilla.shutUpModelLoader) {
                     StellarLog.LOG.warn("[StellarCore-ParallelModelLoader] A mod trying to load model `{}` without concurrent state, it may cause some performance issues.", location);
                 }
 

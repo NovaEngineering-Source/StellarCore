@@ -99,8 +99,8 @@ public class Features {
         public boolean asyncAdvancementSerialize = true;
 
         @Config.Comment({
-                "An extra feature that stops the model loader from printing errors, neat log, no?",
-                "May have implications for Debug, cannot prevent errors in the output of custom loaders. only available if ParallelModelLoader is enabled."
+                "Suppress per-model errors and warnings about loading models outside the parallel loading phase.",
+                "Requires ParallelModelLoader. Custom loaders may still log errors. Disable this option when debugging."
         })
         @Config.RequiresMcRestart
         @Config.LangKey("stellar_core.config.features.vanilla.shutUpModelLoader")
