@@ -26,6 +26,10 @@ public final class VanillaModelSnapshot {
 
     public final byte[] modelJson;
 
+    /** Actual resource identity observed after the loader's path resolvers ran. */
+    @Nullable
+    public final ResourceLocation resolvedResource;
+
     /** {@code null} when this model has no companion armature file. */
     @Nullable
     public final byte[] armatureJson;
@@ -33,9 +37,17 @@ public final class VanillaModelSnapshot {
     public VanillaModelSnapshot(final ResourceLocation location,
                                 final byte[] modelJson,
                                 @Nullable final byte[] armatureJson) {
+        this(location, modelJson, armatureJson, null);
+    }
+
+    public VanillaModelSnapshot(final ResourceLocation location,
+                                final byte[] modelJson,
+                                @Nullable final byte[] armatureJson,
+                                @Nullable final ResourceLocation resolvedResource) {
         this.location = location;
         this.modelJson = modelJson;
         this.armatureJson = armatureJson;
+        this.resolvedResource = resolvedResource;
     }
 
     public String modelJsonText() {

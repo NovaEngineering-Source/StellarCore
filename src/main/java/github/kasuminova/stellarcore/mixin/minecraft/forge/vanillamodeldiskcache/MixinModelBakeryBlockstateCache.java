@@ -2,7 +2,6 @@ package github.kasuminova.stellarcore.mixin.minecraft.forge.vanillamodeldiskcach
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.client.model.vanillacache.BlockstateCapture;
 import github.kasuminova.stellarcore.client.model.vanillacache.TeeingResource;
 import github.kasuminova.stellarcore.client.model.vanillacache.VanillaModelDiskCache;
@@ -19,8 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(ModelBakery.class)
 public abstract class MixinModelBakeryBlockstateCache {
 
-    @InlineHead
-    @Inject(method = "loadMultipartMBD", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "loadMultipartMBD", at = @At("HEAD"), cancellable = true, require = 1)
     private void stellar_core$serveFromDiskCache(final ResourceLocation location,
                                                  final ResourceLocation fileIn,
                                                  final CallbackInfoReturnable<ModelBlockDefinition> cir) {
@@ -42,7 +40,7 @@ public abstract class MixinModelBakeryBlockstateCache {
             at = @At(
                     value = "INVOKE",
                     target = "Lnet/minecraft/client/renderer/block/model/ModelBakery;loadModelBlockDefinition(Lnet/minecraft/util/ResourceLocation;Lnet/minecraft/client/resources/IResource;)Lnet/minecraft/client/renderer/block/model/ModelBlockDefinition;"
-            )
+            ), require = 1
     )
     private ModelBlockDefinition stellar_core$capturePart(final ModelBakery bakery,
                                                           final ResourceLocation location,
@@ -56,7 +54,7 @@ public abstract class MixinModelBakeryBlockstateCache {
         }
     }
 
-    @Inject(method = "loadMultipartMBD", at = @At("RETURN"))
+    @Inject(method = "loadMultipartMBD", at = @At("RETURN"), require = 1)
     private void stellar_core$storeCaptured(final ResourceLocation location,
                                             final ResourceLocation fileIn,
                                             final CallbackInfoReturnable<ModelBlockDefinition> cir) {

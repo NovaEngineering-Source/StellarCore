@@ -218,6 +218,8 @@ dependencies {
     testCompileOnly("me.eigenraven.java8unsupported:java-8-unsupported-shim:1.0.0")
     testImplementation("org.junit.jupiter:junit-jupiter:5.10.2")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.10.2")
+    // Real legacy ModelBlock parsers use the LWJGL 2 vector math classes (no natives).
+    testRuntimeOnly("org.lwjgl.lwjgl:lwjgl_util:2.9.4-nightly-20150209")
     testImplementation(rfg.deobf("curse.maven:ender-io-64578:4674244"))
     testImplementation(rfg.deobf("curse.maven:endercore-231868:4671384"))
 
@@ -397,6 +399,11 @@ tasks.processIdeaSettings.configure {
 
 tasks.test {
     useJUnitPlatform()
+    // MixinBooter's ASM 5 metadata reader needs Java 8 platform classes for
+    // isolated legacy Mixin integration forks (the tests themselves run on 17).
+    systemProperty("stellarcore.test.java8", javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(8)
+    }.get().executablePath.asFile.absolutePath)
 }
 
 // RFG adds Minecraft/LWJGL as provided dependencies. Client benchmarks need them for compilation

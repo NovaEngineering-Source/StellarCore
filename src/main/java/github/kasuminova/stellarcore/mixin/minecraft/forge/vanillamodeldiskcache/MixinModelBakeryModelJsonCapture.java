@@ -43,6 +43,7 @@ public abstract class MixinModelBakeryModelJsonCapture {
         if (!ModelCapture.isActive()) {
             return resource;
         }
+        ModelCapture.resolvedResource(resource.getResourceLocation());
         return new TeeingResource(resource, ModelCapture::teeModelJson);
     }
 }

@@ -1,10 +1,13 @@
 package github.kasuminova.stellarcore.mixin.minecraft.forge.vanillamodeldiskcache;
 
-import github.kasuminova.stellarcore.asm.InlineHead;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import github.kasuminova.stellarcore.client.model.vanillacache.VanillaModelDiskCache;
 import net.minecraft.client.renderer.block.model.ModelBakery;
 import net.minecraft.client.renderer.block.model.ModelBlock;
 import net.minecraft.client.resources.IResourceManager;
+import net.minecraft.client.resources.IResource;
 import net.minecraft.util.ResourceLocation;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -13,6 +16,8 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+import java.io.Reader;
 
 @Mixin(ModelBakery.class)
 public abstract class MixinModelBakeryVanillaCache {
@@ -31,13 +36,14 @@ public abstract class MixinModelBakeryVanillaCache {
     @Unique
     private static final long AWAIT_PREPARED_MILLIS = 5000L;
 
-    @InlineHead
-    @Inject(method = "loadModel", at = @At("HEAD"), cancellable = true)
-    private void stellar_core$serveFromDiskCache(final ResourceLocation location,
-                                                 final CallbackInfoReturnable<ModelBlock> cir) {
+    @WrapOperation(method = "loadModel", at = @At(value = "INVOKE", target =
+            "Lnet/minecraft/client/renderer/block/model/ModelBlock;deserialize(Ljava/io/Reader;)Lnet/minecraft/client/renderer/block/model/ModelBlock;"), require = 1)
+    private ModelBlock stellar_core$serveFromDiskCache(final Reader reader, final Operation<ModelBlock> original,
+                                                       @Local(argsOnly = true) final ResourceLocation location,
+                                                       @Local final IResource resource) {
         final VanillaModelDiskCache cache = VanillaModelDiskCache.INSTANCE;
-        if (stellarCore$isBuiltin(location)) {
-            return;
+        if (stellarCore$isBuiltin(location) || resource == null) {
+            return original.call(reader);
         }
         try {
             // Only the first model can block here; once the pipeline is done this
@@ -45,13 +51,12 @@ public abstract class MixinModelBakeryVanillaCache {
             if (!cache.isPrepared()) {
                 cache.awaitPrepared(AWAIT_PREPARED_MILLIS);
             }
-            final ModelBlock cached = cache.tryBuildModelBlock(location);
-            if (cached != null) {
-                cir.setReturnValue(cached);
-            }
         } catch (Throwable ignored) {
             // The disk cache must never break the load pipeline.
         }
+        // Keep path resolution, the real IResource and every deserialize wrapper
+        // in the chain. A HEAD return bypassed CIT rewriting and file identification.
+        return cache.loadModel(location, resource.getResourceLocation(), reader, next -> original.call(next));
     }
 
     @Inject(method = "loadModel", at = @At("RETURN"))
@@ -62,9 +67,6 @@ public abstract class MixinModelBakeryVanillaCache {
             return;
         }
         if (cir.getReturnValue() == null) {
-            return;
-        }
-        if (cache.knows(location)) {
             return;
         }
         try {

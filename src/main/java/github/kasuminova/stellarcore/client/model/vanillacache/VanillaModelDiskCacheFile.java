@@ -21,6 +21,8 @@ import java.util.Map;
  *   int    entryCount
  *   entryCount times:
  *     UTF    location            "namespace:path", *without* the "models/" prefix
+ *     bool   hasResolvedResource
+ *     [if hasResolvedResource:] UTF resolvedResource
  *     int    modelJsonLength
  *     byte[] modelJson           raw UTF-8 JSON
  *     bool   hasArmature
@@ -39,8 +41,8 @@ public final class VanillaModelDiskCacheFile {
 
     public static final int MAGIC = 0x53434D43;   // "SCMC"
 
-    /** v1/v2 carried per-entry SHA-256 hashes; v3 trusts the environment fingerprint instead. */
-    public static final int VERSION = 3;
+    /** v4 records the resolved resource identity; older files safely rebuild once. */
+    public static final int VERSION = 4;
 
     /** Guard against a corrupt or hostile file causing a huge allocation. */
     private static final int MAX_ENTRIES = 1 << 20;
@@ -58,6 +60,8 @@ public final class VanillaModelDiskCacheFile {
         out.writeInt(entries.size());
         for (final VanillaModelSnapshot snapshot : entries.values()) {
             out.writeUTF(snapshot.location.toString());
+            out.writeBoolean(snapshot.resolvedResource != null);
+            if (snapshot.resolvedResource != null) out.writeUTF(snapshot.resolvedResource.toString());
             out.writeInt(snapshot.modelJson.length);
             out.write(snapshot.modelJson);
             if (snapshot.armatureJson != null) {
@@ -113,6 +117,7 @@ public final class VanillaModelDiskCacheFile {
             new Object2ObjectOpenHashMap<>(count);
         for (int i = 0; i < count; i++) {
             final String locationText = in.readUTF();
+            final String resolvedText = in.readBoolean() ? in.readUTF() : null;
 
             final byte[] modelJson = readBlob(in, "model", i);
             final byte[] armatureJson = in.readBoolean() ? readBlob(in, "armature", i) : null;
@@ -124,7 +129,13 @@ public final class VanillaModelDiskCacheFile {
                 throw new IOException("bad location at entry " + i + ": " + locationText, badLocation);
             }
 
-            entries.put(location, new VanillaModelSnapshot(location, modelJson, armatureJson));
+            final ResourceLocation resolved;
+            try {
+                resolved = resolvedText == null ? null : new ResourceLocation(resolvedText);
+            } catch (RuntimeException invalid) {
+                throw new IOException("bad resolved resource at entry " + i, invalid);
+            }
+            entries.put(location, new VanillaModelSnapshot(location, modelJson, armatureJson, resolved));
         }
 
         try {

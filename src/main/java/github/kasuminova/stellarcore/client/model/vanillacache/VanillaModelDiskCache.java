@@ -29,6 +29,7 @@ import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.Reader;
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
@@ -47,6 +48,7 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.LongAdder;
 import java.util.function.BooleanSupplier;
+import java.util.function.Function;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
@@ -61,18 +63,18 @@ import java.util.zip.GZIPOutputStream;
  * cache file <em>name</em>, so a changed environment simply computes a different
  * file name and this cache is never consulted.
  *
- * <p>Because of that, a cache hit performs <strong>no IO at all</strong>: the
- * bytes were read once at startup, and a hit is a map lookup plus a Gson parse.
- * The previous design re-read and re-hashed every model on every hit, which cost
- * as much as not caching at all.</p>
+ * <p>A hit replaces only the JSON reader at the deserialize operation. Resource
+ * resolution and all loader transformations still execute against the current
+ * resource. The cached bytes avoid reading/decompressing that JSON again; Gson
+ * still constructs a fresh model for this load.</p>
  *
  * <h2>Capture</h2>
  * A snapshot holds the bytes the model loader itself read, tapped as it read them
  * (see {@link ModelCapture}). Reading each file a second time afterwards would
  * double the resource lookups on the model-loading critical path, and on a
  * machine where that second lookup comes back empty it would leave the cache
- * silently empty forever — so the second read exists only as a fallback for when
- * a tap could not be installed.</p>
+ * silently empty forever. Without an observed resource identity, capture skips
+ * that model instead of guessing a path and caching unrelated bytes.</p>
  *
  * <h2>Self-healing</h2>
  * If a cached entry fails to parse (truncated write, hand-edited file, a mod that
@@ -123,9 +125,6 @@ public final class VanillaModelDiskCache {
 
     /** Captures whose bytes came from the loader's own read. */
     private final LongAdder captureTapped = new LongAdder();
-
-    /** Captures whose bytes had to be read again, the tap being unavailable. */
-    private final LongAdder captureReread = new LongAdder();
 
     /** Captures that produced nothing: no read yielded the model JSON. */
     private final LongAdder captureMisses = new LongAdder();
@@ -756,32 +755,32 @@ public final class VanillaModelDiskCache {
     }
 
     /**
-     * Return the cached {@link ModelBlock} for {@code location}, or {@code null}
-     * to let the caller run the normal loader.
+     * Run the loader's deserialize operation on cached or current JSON after
+     * its actual resource was resolved. Operation wrappers remain active.
      *
      * <p>Pure in-memory: a map lookup plus a Gson parse of the stored JSON. The
      * entry is dropped (so the normal loader re-captures it) if the stored JSON
-     * no longer parses.</p>
+     * no longer parses. Each call creates a fresh model for this load.</p>
      */
-    @Nullable
-    public ModelBlock tryBuildModelBlock(final ResourceLocation location) {
+    public ModelBlock loadModel(final ResourceLocation location, final ResourceLocation resolvedResource,
+                                final Reader currentReader, final Function<Reader, ModelBlock> parser) {
         final Map<ResourceLocation, VanillaModelSnapshot> view = diskView;
         if (view == null) {
-            return null;
+            return parser.apply(currentReader);
         }
         final ResourceLocation key = normalize(location);
         final VanillaModelSnapshot snapshot;
         synchronized (this) {
             snapshot = view.get(key);
         }
-        if (snapshot == null) {
-            return null;
+        if (snapshot == null || !resolvedResource.equals(snapshot.resolvedResource)) {
+            return parser.apply(currentReader);
         }
         try {
-            final ModelBlock model = ModelBlock.deserialize(snapshot.modelJsonText());
-            model.name = location.toString();
+            final ModelBlock model = parser.apply(new StringReader(snapshot.modelJsonText()));
+            ModelCapture.modelCacheHit();
             return model;
-        } catch (Throwable t) {
+        } catch (RuntimeException t) {
             StellarLog.LOG.debug("[StellarCore-VanillaModelDiskCache] Discarding unparsable entry {}: {}",
                     key, t.toString());
             synchronized (this) {
@@ -790,7 +789,9 @@ public final class VanillaModelDiskCache {
                     rejectedModels.add(key);
                 }
             }
-            return null;
+            // The real reader has not been consumed. Re-run the same operation
+            // chain on current bytes, including other mods' deserialize wrappers.
+            return parser.apply(currentReader);
         }
     }
 
@@ -899,8 +900,8 @@ public final class VanillaModelDiskCache {
     // ------------------------------------------------------------------------
 
     /**
-     * Whether this location is currently served from the cache. Used by the
-     * capture injection to avoid re-reading a model it just served.
+     * Whether a logical snapshot exists. Its resolved resource still has to
+     * match before the deserialize operation may use it.
      */
     public boolean knows(final ResourceLocation location) {
         final Map<ResourceLocation, VanillaModelSnapshot> view = diskView;
@@ -918,13 +919,11 @@ public final class VanillaModelDiskCache {
      * repaired. Failures are swallowed: caching is best-effort and must never
      * break model loading.
      *
-     * <p>Both files come from the loader's own reads when the taps are in place,
-     * which is free. The files are read here only when a tap is unavailable, so a
-     * machine whose taps cannot be installed keeps the old behaviour instead of
-     * losing the cache.</p>
+     * <p>Model JSON must come from the loader's own tapped read with a known
+     * resource identity. Armatures retain the normal optional lookup fallback.</p>
      */
     public void captureFrom(final ResourceLocation location, final IResourceManager manager) {
-        if (!isEnabled()) {
+        if (!isEnabled() || ModelCapture.servedModelFromCache()) {
             return;
         }
         final long generation;
@@ -940,18 +939,16 @@ public final class VanillaModelDiskCache {
         try {
             final ResourceLocation key = normalize(location);
             final byte[] tappedModel = ModelCapture.modelJsonForCache();
-            final byte[] modelJson = tappedModel != null ? tappedModel
-                    : manager == null ? null : readResourceBytes(manager, modelJsonLocation(location));
-            if (modelJson == null || modelJson.length == 0) {
+            final ResourceLocation resolved = ModelCapture.resolvedResource();
+            // Never guess a path from the logical model name: CIT and custom
+            // loaders can resolve it elsewhere. An unavailable tap is a safe miss.
+            if (tappedModel == null || tappedModel.length == 0 || resolved == null) {
                 captureMisses.increment();
                 return;
             }
-            if (tappedModel != null) {
-                captureTapped.increment();
-            } else {
-                captureReread.increment();
-            }
-            final VanillaModelSnapshot snapshot = new VanillaModelSnapshot(key, modelJson, armatureJson(location, manager));
+            captureTapped.increment();
+            final VanillaModelSnapshot snapshot = new VanillaModelSnapshot(key, tappedModel,
+                    armatureJson(location, manager), resolved);
             synchronized (this) {
                 if (generation == reloadGeneration && seed == loadedSeed) {
                     captureSeed = seed;
@@ -978,11 +975,6 @@ public final class VanillaModelDiskCache {
             return new ResourceLocation(location.getNamespace(), path.substring("models/".length()));
         }
         return location;
-    }
-
-    private static ResourceLocation modelJsonLocation(final ResourceLocation location) {
-        final ResourceLocation normalized = normalize(location);
-        return new ResourceLocation(normalized.getNamespace(), "models/" + normalized.getPath() + ".json");
     }
 
     private static ResourceLocation armatureLocation(final ResourceLocation location) {

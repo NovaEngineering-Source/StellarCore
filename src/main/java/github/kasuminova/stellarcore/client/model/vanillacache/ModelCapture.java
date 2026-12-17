@@ -1,6 +1,7 @@
 package github.kasuminova.stellarcore.client.model.vanillacache;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import net.minecraft.util.ResourceLocation;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -44,6 +45,9 @@ public final class ModelCapture {
     private CaptureBuffer modelJson;
     @Nullable
     private CaptureBuffer armatureJson;
+    @Nullable
+    private ResourceLocation resolvedResource;
+    private boolean modelCacheHit;
 
     /** Whether the loader's own armature lookup reported the file missing. */
     private boolean armatureAbsent = false;
@@ -71,6 +75,27 @@ public final class ModelCapture {
 
     public static boolean isActive() {
         return !SCOPES.get().isEmpty();
+    }
+
+    public static void resolvedResource(final ResourceLocation location) {
+        final ModelCapture scope = current();
+        if (scope != null) scope.resolvedResource = location;
+    }
+
+    @Nullable
+    static ResourceLocation resolvedResource() {
+        final ModelCapture scope = current();
+        return scope == null ? null : scope.resolvedResource;
+    }
+
+    static void modelCacheHit() {
+        final ModelCapture scope = current();
+        if (scope != null) scope.modelCacheHit = true;
+    }
+
+    static boolean servedModelFromCache() {
+        final ModelCapture scope = current();
+        return scope != null && scope.modelCacheHit;
     }
 
     /** Tap a model JSON stream, or return it untouched outside a scope. */
