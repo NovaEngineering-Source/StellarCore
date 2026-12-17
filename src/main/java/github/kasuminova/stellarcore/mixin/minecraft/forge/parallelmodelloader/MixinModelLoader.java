@@ -47,6 +47,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import org.spongepowered.asm.mixin.injection.callback.LocalCapture;
 
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
@@ -247,20 +249,20 @@ public abstract class MixinModelLoader extends ModelBakery implements StellarCor
         }
     }
 
-    @Redirect(method = "setupModelRegistry",
-        at = @At(
-            value = "INVOKE",
-            target = "Lcom/google/common/collect/HashMultimap;keySet()Ljava/util/Set;",
-            ordinal = 1,
-            remap = false
-        )
-    )
-    private Set<IModel> stellar_core$injectSetupModelRegistry(
-        final HashMultimap<IModel, ModelResourceLocation> instance,
-        @Local(name = "bakedModels") Map<IModel, IBakedModel> bakedModels,
-        @Local(name = "models") HashMultimap<IModel, ModelResourceLocation> models,
-        @Local(name = "bakeBar") ProgressManager.ProgressBar bakeBar,
-        @Local(name = "missingBaked") IBakedModel missingBaked) {
+    // The redirect below skips only the serial loop. Bake at its distinct exit
+    // anchor, while bakeBar is still open and before results enter bakedRegistry.
+    // Sharing the redirected keySet node makes this callback sensitive to injector
+    // ordering in Mixin forks. Both hooks are required so a missing one fails loudly.
+    @Inject(method = "setupModelRegistry", require = 1,
+        at = @At(value = "INVOKE", target = "Lnet/minecraftforge/fml/common/ProgressManager;pop(Lnet/minecraftforge/fml/common/ProgressManager$ProgressBar;)V", remap = false),
+        locals = LocalCapture.CAPTURE_FAILHARD)
+    private void stellar_core$injectSetupModelRegistry(
+        final CallbackInfoReturnable<IRegistry<ModelResourceLocation, IBakedModel>> ci,
+        final Set<ResourceLocation> textures,
+        final IBakedModel missingBaked,
+        final Map<IModel, IBakedModel> bakedModels,
+        final HashMultimap<IModel, ModelResourceLocation> models,
+        final ProgressManager.ProgressBar bakeBar) {
         long startTime = System.currentTimeMillis();
 
         final NonBlockingHashMap<IModel, IBakedModel> bakedModelsConcurrent = new NonBlockingHashMap<>();
@@ -308,6 +310,11 @@ public abstract class MixinModelLoader extends ModelBakery implements StellarCor
 
         StellarLog.LOG.info("[StellarCore-ParallelModelLoader] Baked {} models, took {}ms.", bakedModelsConcurrent.size(), System.currentTimeMillis() - startTime);
         ModelMapTransfer.copy(bakedModelsConcurrent, bakedModels);
+    }
+
+    @Redirect(method = "setupModelRegistry", require = 1,
+        at = @At(value = "INVOKE", target = "Lcom/google/common/collect/HashMultimap;keySet()Ljava/util/Set;", ordinal = 1, remap = false))
+    private Set<IModel> stellar_core$skipBakedModelLoop(final HashMultimap<IModel, ModelResourceLocation> models) {
         return Collections.emptySet();
     }
 
