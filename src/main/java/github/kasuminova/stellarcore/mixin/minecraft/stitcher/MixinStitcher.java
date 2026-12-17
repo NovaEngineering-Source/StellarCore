@@ -4,7 +4,6 @@ import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.client.texture.StitcherCache;
 import github.kasuminova.stellarcore.common.util.StellarLog;
 import net.minecraft.client.renderer.texture.Stitcher;
-import net.minecraft.util.math.MathHelper;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -15,7 +14,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.CompletableFuture;
 
 @Mixin(Stitcher.class)
 public abstract class MixinStitcher {
@@ -51,86 +49,19 @@ public abstract class MixinStitcher {
         cache.parseTag((Stitcher) (Object) this, setStitchHolders);
         StitcherCache.State cacheState = cache.getCacheState();
         if (cacheState == StitcherCache.State.AVAILABLE) {
-            // Retrieve extras BEFORE applyCache (which may clear state).
-            List<Stitcher.Holder> extras = cache.getExtraHolders();
-            int extraCount = extras == null ? 0 : extras.size();
-
-            // Apply the cached slot layout. Allocation resumes from the extent the
-            // layout occupies rather than from the stored atlas size, so extras
-            // consume the slack that rounding left instead of crossing the
-            // power-of-two boundary and doubling the atlas.
-            final int atlasWidth = cache.getWidth();
-            final int atlasHeight = cache.getHeight();
-
+            // The pure repair planner has placed every current holder inside the
+            // original atlas. No vanilla incremental allocation (or atlas growth)
+            // runs against the restored tree.
             this.stitchSlots.clear();
             this.stitchSlots.addAll(cache.getSlots());
-            final int occupiedWidth = StitcherCache.occupiedWidth(this.stitchSlots);
-            final int occupiedHeight = StitcherCache.occupiedHeight(this.stitchSlots);
-            if (occupiedWidth <= 0 || occupiedHeight <= 0) {
-                // A cache that lists holders but describes no layout cannot be
-                // resumed; let the stitcher pack everything from scratch. The
-                // slots must be cleared first because doStitch appends to them.
-                this.stitchSlots.clear();
-                this.currentWidth = 0;
-                this.currentHeight = 0;
-                cache.clear();
-                return;
-            }
-            this.currentWidth = occupiedWidth;
-            this.currentHeight = occupiedHeight;
-
-            // Allocate any extra sprites that exist in runtime but not in cache
-            // (e.g. mods that randomly register different sprites each launch).
-            if (extraCount > 0) {
-                final boolean[] rotatedSnapshot = new boolean[extraCount];
-                for (int i = 0; i < extraCount; i++) {
-                    rotatedSnapshot[i] = extras.get(i).isRotated();
-                }
-
-                boolean allPlaced = true;
-                for (int i = 0; i < extraCount; i++) {
-                    if (!((AccessorStitcher) this).invokeAllocateSlot(extras.get(i))) {
-                        allPlaced = false;
-                        break;
-                    }
-                }
-
-                if (!allPlaced
-                        || MathHelper.smallestEncompassingPowerOfTwo(this.currentWidth) > atlasWidth
-                        || MathHelper.smallestEncompassingPowerOfTwo(this.currentHeight) > atlasHeight) {
-                    // The extras do not fit inside the atlas the cache describes.
-                    // Growing it to fit would spend twice the texture memory on a
-                    // guess, so pack everything properly instead.
-
-                    // Undo the rotations allocation left behind, so the re-stitch
-                    // sees the holders as they arrived.
-                    for (int i = 0; i < extraCount; i++) {
-                        final Stitcher.Holder extra = extras.get(i);
-                        if (extra.isRotated() != rotatedSnapshot[i]) {
-                            extra.rotate();
-                        }
-                    }
-                    this.stitchSlots.clear();
-                    this.currentWidth = 0;
-                    this.currentHeight = 0;
-                    cache.clear();
-                    return;
-                }
-            }
-
-            // Everything fits the atlas the cache describes, so its dimensions
-            // stand and the texture is allocated at exactly the size it had.
-            this.currentWidth = atlasWidth;
-            this.currentHeight = atlasHeight;
-
-            // Write updated cache (including extras) for next launch.
+            this.currentWidth = cache.getWidth();
+            this.currentHeight = cache.getHeight();
             stellar_core$storeCache(cache);
-
-            StellarLog.LOG.info("[StellarCore-MixinStitcher] Stitched {} texture sprites (cached + {} extra), cache state: {}, took {}ms.",
-                    setStitchHolders.size(), extraCount, cacheState, System.currentTimeMillis() - stellar_core$startTime);
+            StellarLog.LOG.info("[StellarCore-MixinStitcher] Stitched {} texture sprites using repaired layout, cache state: {}, took {}ms.",
+                    setStitchHolders.size(), cacheState, System.currentTimeMillis() - stellar_core$startTime);
             ci.cancel();
         } else {
-            cache.clear();
+            cache.rollback();
         }
     }
 
@@ -146,16 +77,7 @@ public abstract class MixinStitcher {
 
     @Unique
     private void stellar_core$storeCache(final StitcherCache cache) {
-        CompletableFuture.runAsync(() -> {
-            synchronized (cache) {
-                long startTime = System.currentTimeMillis();
-                StellarLog.LOG.info("[StellarCore-MixinStitcher] Storing stitcher cache...");
-                cache.cache(setStitchHolders, stitchSlots, currentWidth, currentHeight);
-                cache.writeToFile();
-                cache.clear();
-                StellarLog.LOG.info("[StellarCore-MixinStitcher] Stored stitcher cache, took {}ms.", System.currentTimeMillis() - startTime);
-            }
-        });
+        cache.store(setStitchHolders, stitchSlots, currentWidth, currentHeight);
         StitcherCache.setActiveMap(null);
     }
 

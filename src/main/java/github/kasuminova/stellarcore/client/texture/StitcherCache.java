@@ -12,7 +12,6 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 import net.minecraft.client.renderer.texture.Stitcher;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
@@ -34,7 +33,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Future;
-import java.util.stream.IntStream;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
@@ -49,9 +47,12 @@ public class StitcherCache {
     private final File cacheFile;
     private final Map<String, Stitcher.Holder> holders = new Object2ObjectOpenHashMap<>();
     private final List<Stitcher.Slot> slots = new ObjectArrayList<>();
+    private final List<Stitcher.Holder> rotatedForCache = new ObjectArrayList<>();
     private final TextureMap cacheFor;
 
     private Future<Void> readTask;
+    private CompletableFuture<Void> writeTask = CompletableFuture.completedFuture(null);
+    private StitcherCacheFile latestSnapshot;
 
     private StitcherCacheFile data = null;
 
@@ -59,28 +60,27 @@ public class StitcherCache {
 
     private volatile Set<String> cachedSpriteNamesFromFile = null;
 
-    private List<Stitcher.Holder> extraHolders = null;
-
     private int width = 0;
     private int height = 0;
 
     private State cacheState = State.UNKNOWN;
 
     private StitcherCache(final String name, final TextureMap cacheFor) {
+        this(name, cacheFor, new File(CACHE_FILE_NAME.replace("{}", name)));
+    }
+
+    StitcherCache(final String name, final TextureMap cacheFor, final File cacheFile) {
         this.name = name;
-        this.cacheFile = new File(CACHE_FILE_NAME.replace("{}", name));
+        this.cacheFile = cacheFile;
         this.cacheFor = cacheFor;
         this.readTask = CompletableFuture.runAsync(this::readFromFile);
-        StellarLog.LOG.info("[StellarCore-StitcherCache] Created stitcher cache for `{}`.", cacheFor.getBasePath());
-        StellarLog.LOG.info("[StellarCore-StitcherCache] Stitcher file cache `{}` reader task started.", cacheFor.getBasePath());
+        StellarLog.LOG.info("[StellarCore-StitcherCache] Created stitcher cache for `{}`.", name);
+        StellarLog.LOG.info("[StellarCore-StitcherCache] Stitcher file cache `{}` reader task started.", name);
     }
 
     public static StitcherCache create(final String name, final TextureMap cacheFor) {
         StitcherCache cache = CREATED_STITCHER_CACHE.get(cacheFor);
         if (cache != null) {
-            cache.checkReadTaskState();
-            cache.readTask = CompletableFuture.runAsync(cache::readFromFile);
-            StellarLog.LOG.info("[StellarCore-StitcherCache] Stitcher file cache `{}` reader task restarted.", cacheFor.getBasePath());
             return cache;
         }
         cache = new StitcherCache(name, cacheFor);
@@ -108,19 +108,58 @@ public class StitcherCache {
     }
 
     
-    public void writeToFile() {
-        final File temporary = new File(this.cacheFile.getParentFile(), this.cacheFile.getName() + ".tmp");
+    /** Prepare a fresh generation on the loading thread, without waiting for disk writes. */
+    public void prepare() {
+        checkReadTaskState();
+        if (latestSnapshot == null && cacheState == State.TAG_READY) return;
+        clear();
+        if (latestSnapshot != null) {
+            data = latestSnapshot;
+            cacheState = State.TAG_READY;
+        } else {
+            readTask = CompletableFuture.runAsync(this::readFromFile);
+        }
+    }
+
+    /** Freeze live holders and slot trees on the loading thread. */
+    public void store(final Set<Stitcher.Holder> holders, final List<Stitcher.Slot> slots,
+                      final int width, final int height) {
         try {
-            try (DataOutputStream out = new DataOutputStream(new BufferedOutputStream(
-                    new GZIPOutputStream(new FileOutputStream(temporary))))) {
+            cache(holders, slots, width, height);
+            final StitcherCacheFile snapshot = toCacheFile();
+            latestSnapshot = snapshot;
+            enqueueWrite(snapshot);
+        } catch (RuntimeException failure) {
+            StellarLog.LOG.warn("[StellarCore-StitcherCache] Could not snapshot completed atlas; keeping the previous cache.", failure);
+        } finally {
+            clear();
+        }
+    }
+
+    private void enqueueWrite(final StitcherCacheFile snapshot) {
+        // Per-atlas ordering; writers never mutate generation state.
+        writeTask = writeTask.handle((ignored, failure) -> null)
+                .thenRunAsync(() -> writeToFile(snapshot));
+    }
+
+    private void writeToFile(final StitcherCacheFile snapshot) {
+        final File temporary = new File(cacheFile.getParentFile(), cacheFile.getName() + ".tmp");
+        try {
+            Files.createDirectories(cacheFile.toPath().toAbsolutePath().getParent());
+            try (FileOutputStream fileOut = new FileOutputStream(temporary);
+                 DataOutputStream out = new DataOutputStream(new BufferedOutputStream(new GZIPOutputStream(fileOut)))) {
                 out.writeInt(StitcherCacheFile.MAGIC);
-                toCacheFile().writeTo(out);
+                snapshot.writeTo(out);
             }
-            Files.move(temporary.toPath(), this.cacheFile.toPath(),
-                StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-            StellarLog.LOG.info("[StellarCore-StitcherCache] Successfully write stitcher cache file to `{}`.", cacheFile.getAbsolutePath());
+            try {
+                Files.move(temporary.toPath(), cacheFile.toPath(),
+                        StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } catch (java.nio.file.AtomicMoveNotSupportedException ignored) {
+                Files.move(temporary.toPath(), cacheFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            }
+            StellarLog.LOG.info("[StellarCore-StitcherCache] Successfully wrote stitcher cache file to `{}`.", cacheFile.getAbsolutePath());
         } catch (Throwable e) {
-            StellarLog.LOG.error("[StellarCore-StitcherCache] Failed to write stitcher cache file! Please report it.", e);
+            StellarLog.LOG.error("[StellarCore-StitcherCache] Failed to write stitcher cache file!", e);
             if (temporary.exists() && !temporary.delete()) {
                 StellarLog.LOG.warn("[StellarCore-StitcherCache] Could not remove temporary cache file `{}`.", temporary.getAbsolutePath());
             }
@@ -138,7 +177,7 @@ public class StitcherCache {
             
             
             holderEntries.add(new StitcherCacheFile.HolderEntry(sprite, accessor.realWidth(), accessor.realHeight(),
-                accessor.scaleFactor(), holder.isRotated(), holder.getAtlasSprite() == cacheFor.getMissingSprite()));
+                accessor.scaleFactor(), holder.isRotated(), holder.getAtlasSprite() == cacheFor.getMissingSprite(), holder.getWidth(), holder.getHeight()));
         }
         final List<StitcherCacheFile.SlotEntry> slotEntries = new ArrayList<>(this.slots.size());
         for (final Stitcher.Slot slot : this.slots) {
@@ -170,7 +209,10 @@ public class StitcherCache {
             accessor.height(), holderIndex, subEntries);
     }
 
-    public void readFromFile() {
+    private void readFromFile() {
+        data = null;
+        readTag = null;
+        cachedSpriteNamesFromFile = null;
         if (!cacheFile.exists()) {
             this.cacheState = State.UNAVAILABLE;
             StellarLog.LOG.info("[StellarCore-StitcherCache] Stitcher cache file is unavailable (File not found).");
@@ -179,7 +221,8 @@ public class StitcherCache {
 
         try {
             if (isCompactCache()) {
-                try (DataInputStream in = new DataInputStream(new GZIPInputStream(new FileInputStream(cacheFile)))) {
+                try (FileInputStream fileIn = new FileInputStream(cacheFile);
+                     DataInputStream in = new DataInputStream(new GZIPInputStream(fileIn))) {
                     in.readInt();
                     this.data = StitcherCacheFile.readFrom(in);
                 }
@@ -205,7 +248,8 @@ public class StitcherCache {
     }
 
     private boolean isCompactCache() throws IOException {
-        try (DataInputStream in = new DataInputStream(new GZIPInputStream(new FileInputStream(cacheFile)))) {
+        try (FileInputStream fileIn = new FileInputStream(cacheFile);
+             DataInputStream in = new DataInputStream(new GZIPInputStream(fileIn))) {
             return in.readInt() == StitcherCacheFile.MAGIC;
         }
     }
@@ -214,7 +258,7 @@ public class StitcherCache {
     public Set<String> getCachedSpriteNamesFromFile() {
         checkReadTaskState();
 
-        if (cacheState != State.TAG_READY || readTag == null) {
+        if (cacheState != State.TAG_READY || (data == null && readTag == null)) {
             return Collections.emptySet();
         }
 
@@ -256,10 +300,13 @@ public class StitcherCache {
                 parseData(stitcher, targetHolders);
                 return;
             }
-            fromNBT(readTag, stitcher);
-            this.cacheState = holdersEquals(targetHolders) ? State.AVAILABLE : State.UNAVAILABLE;
-            StellarLog.LOG.info("[StellarCore-StitcherCache] Stitcher cache parsed, state: {}.", this.cacheState);
+            data = StitcherCacheFile.fromNBT(readTag);
+            parseData(stitcher, targetHolders);
         } catch (Throwable e) {
+            restoreHolderRotations();
+            cacheState = State.UNAVAILABLE;
+            holders.clear();
+            slots.clear();
             StellarLog.LOG.warn("[StellarCore-StitcherCache] Failed to parse stitcher cache file, it may be broken.", e);
         } finally {
             
@@ -273,61 +320,33 @@ public class StitcherCache {
 
     
     private void parseData(final Stitcher stitcher, final Set<Stitcher.Holder> targetHolders) {
-        this.extraHolders = null;
-
-        final List<StitcherCacheFile.HolderEntry> entries = this.data.holders();
-        final Map<String, StitcherCacheFile.HolderEntry> cached = new Object2ObjectOpenHashMap<>(entries.size());
-        int resolvable = 0;
-        for (final StitcherCacheFile.HolderEntry entry : entries) {
-            cached.put(entry.sprite(), entry);
-            if (spriteFor(entry) != null) {
-                resolvable++;
-            }
-        }
-
-        final List<Stitcher.Holder> extras = new ArrayList<>();
-        int matched = 0;
+        final List<StitcherCacheFile.HolderEntry> runtime = new ArrayList<>(targetHolders.size());
+        final Map<String, Stitcher.Holder> targets = new Object2ObjectOpenHashMap<>();
         for (final Stitcher.Holder target : targetHolders) {
-            final String spriteName = target.getAtlasSprite().getIconName();
-            final StitcherCacheFile.HolderEntry entry = cached.get(spriteName);
-            if (entry == null) {
-                
-                extras.add(target);
-                continue;
-            }
             final AccessorStitcherHolder accessor = (AccessorStitcherHolder) target;
-            if (accessor.realWidth() != entry.width() || accessor.realHeight() != entry.height()
-                || accessor.scaleFactor() != entry.scale() || target.isRotated() != entry.rotated()) {
-                StellarLog.LOG.warn("[StellarCore-StitcherCache] Stitcher cache is unavailable, holder `{}` changed "
-                        + "(cached {}x{} scale {}, now {}x{} scale {}).", spriteName,
-                    entry.width(), entry.height(), entry.scale(),
-                    accessor.realWidth(), accessor.realHeight(), accessor.scaleFactor());
-                this.cacheState = State.UNAVAILABLE;
-                return;
-            }
-            matched++;
+            final String sprite = target.getAtlasSprite().getIconName();
+            targets.put(sprite, target);
+            runtime.add(new StitcherCacheFile.HolderEntry(sprite, accessor.realWidth(), accessor.realHeight(),
+                    accessor.scaleFactor(), target.isRotated(), target.getAtlasSprite() == cacheFor.getMissingSprite(),
+                    target.getWidth(), target.getHeight()));
         }
-
-        if (matched != resolvable) {
-            
-            StellarLog.LOG.warn("[StellarCore-StitcherCache] Stitcher cache is unavailable, {} cached holders not found in runtime.", resolvable - matched);
-            this.cacheState = State.UNAVAILABLE;
+        final AccessorStitcher accessor = (AccessorStitcher) stitcher;
+        final StitcherCacheLayout.Repair repair = StitcherCacheLayout.repair(data, runtime, accessor.getMaxWidth(), accessor.getMaxHeight());
+        if (repair.layout == null) {
+            StellarLog.LOG.info("[StellarCore-StitcherCache] Layout rejected: {}; cached holders {}, runtime holders {}, atlas {}x{}, limit {}x{}.",
+                    repair.rejection, data.holders().size(), runtime.size(), data.width(), data.height(), accessor.getMaxWidth(), accessor.getMaxHeight());
+            cacheState = State.UNAVAILABLE;
             return;
         }
-
-        if (!extras.isEmpty()) {
-            
-            
-            this.extraHolders = extras;
-            StellarLog.LOG.info("[StellarCore-StitcherCache] Cache is a partial match: {} extra sprites in runtime (nondeterministic registration); will allocate incrementally.", extras.size());
-        }
-
-        fromData(stitcher);
+        data = repair.layout;
+        fromData(targets);
         this.cacheState = State.AVAILABLE;
+        StellarLog.LOG.info("[StellarCore-StitcherCache] Layout repaired for `{}`: {}, atlas {}x{}; layout only, pixels loaded from current resources.",
+                name, repair.summary(), width, height);
         StellarLog.LOG.info("[StellarCore-StitcherCache] Stitcher cache parsed, state: {}.", this.cacheState);
     }
 
-    private void fromData(final Stitcher stitcher) {
+    private void fromData(final Map<String, Stitcher.Holder> targets) {
         this.holders.clear();
         this.slots.clear();
 
@@ -335,7 +354,13 @@ public class StitcherCache {
         final List<StitcherCacheFile.HolderEntry> entries = this.data.holders();
         final List<Stitcher.Holder> materialised = new ArrayList<>(entries.size());
         for (final StitcherCacheFile.HolderEntry entry : entries) {
-            final Stitcher.Holder holder = materialiseHolder(stitcher, entry);
+            final Stitcher.Holder holder = targets.get(entry.sprite());
+            // Rotation is a packing decision, not the fresh holder's initial state.
+            // Apply the saved choice to the live holder only after geometry matches.
+            if (holder.isRotated() != entry.rotated()) {
+                holder.rotate();
+                rotatedForCache.add(holder);
+            }
             materialised.add(holder);
             if (holder != null) {
                 this.holders.put(holder.getAtlasSprite().getIconName(), holder);
@@ -349,36 +374,6 @@ public class StitcherCache {
 
         this.width = this.data.width();
         this.height = this.data.height();
-    }
-
-    private Stitcher.Holder materialiseHolder(final Stitcher stitcher, final StitcherCacheFile.HolderEntry entry) {
-        final TextureAtlasSprite sprite = spriteFor(entry);
-        if (sprite == null) {
-            StellarLog.LOG.warn("[StellarCore-StitcherCache] Found null holder cache: `{}`, ignored.", entry.sprite());
-            return null;
-        }
-
-        AccessorStitcher stitcherAccessor = (AccessorStitcher) stitcher;
-        Stitcher.Holder holder = new Stitcher.Holder(sprite, stitcherAccessor.getMipmapLevelStitcher());
-
-        if (holder.isRotated() != entry.rotated()) {
-            holder.rotate();
-        }
-
-        int maxTileDimension = stitcherAccessor.getMaxTileDimension();
-        if (maxTileDimension > 0) {
-            holder.setNewDimension(maxTileDimension);
-        }
-
-        return holder;
-    }
-
-    private TextureAtlasSprite spriteFor(final StitcherCacheFile.HolderEntry entry) {
-        final TextureAtlasSprite sprite = cacheFor.getTextureExtry(entry.sprite());
-        if (sprite != null) {
-            return sprite;
-        }
-        return entry.empty() ? cacheFor.getMissingSprite() : null;
     }
 
     private Stitcher.Slot materialiseSlot(final StitcherCacheFile.SlotEntry entry,
@@ -396,55 +391,18 @@ public class StitcherCache {
 
         final int holderIndex = entry.holder();
         if (holderIndex >= 0 && holderIndex < holders.size()) {
-            slotAccessor.setHolder(holders.get(holderIndex));
+            final Stitcher.Holder holder = holders.get(holderIndex);
+            if (holder == null || holder.getWidth() != entry.width() || holder.getHeight() != entry.height()) {
+                throw new IllegalArgumentException("Cached holder does not fit slot");
+            }
+            slotAccessor.setHolder(holder);
         }
 
         return slot;
     }
 
     
-    public boolean holdersEquals(Set<Stitcher.Holder> targetHolders) {
-        this.extraHolders = null;
-
-        List<Stitcher.Holder> extras = new ArrayList<>();
-        int matched = 0;
-
-        for (final Stitcher.Holder target : targetHolders) {
-            String spriteName = target.getAtlasSprite().getIconName();
-            Stitcher.Holder cached = this.holders.get(spriteName);
-            if (cached == null) {
-                
-                extras.add(target);
-                continue;
-            }
-            if (!holderEquals(cached, target)) {
-                StellarLog.LOG.warn("[StellarCore-StitcherCache] Stitcher cache is unavailable, holder `{}` not equals.", spriteName);
-                return false;
-            }
-            matched++;
-        }
-
-        if (matched != this.holders.size()) {
-            
-            StellarLog.LOG.warn("[StellarCore-StitcherCache] Stitcher cache is unavailable, {} cached holders not found in runtime.", this.holders.size() - matched);
-            return false;
-        }
-
-        if (!extras.isEmpty()) {
-            
-            
-            this.extraHolders = extras;
-            StellarLog.LOG.info("[StellarCore-StitcherCache] Cache is a partial match: {} extra sprites in runtime (nondeterministic registration); will allocate incrementally.", extras.size());
-        }
-
-        return true;
-    }
-
-    public List<Stitcher.Holder> getExtraHolders() {
-        return extraHolders;
-    }
-
-    public void cache(Set<Stitcher.Holder> holders, List<Stitcher.Slot> slots, int width, int height) {
+    private void cache(Set<Stitcher.Holder> holders, List<Stitcher.Slot> slots, int width, int height) {
         this.holders.clear();
         this.slots.clear();
         holders.forEach(holder -> this.holders.put(holder.getAtlasSprite().getIconName(), holder));
@@ -454,13 +412,23 @@ public class StitcherCache {
         this.cacheState = State.AVAILABLE;
     }
     
+    public void rollback() {
+        restoreHolderRotations();
+        clear();
+    }
+
+    private void restoreHolderRotations() {
+        for (final Stitcher.Holder holder : rotatedForCache) holder.rotate();
+        rotatedForCache.clear();
+    }
+
     public void clear() {
+        rotatedForCache.clear();
         this.holders.clear();
         this.slots.clear();
         this.data = null;
         this.readTag = null;
         this.cachedSpriteNamesFromFile = null;
-        this.extraHolders = null;
         this.width = 0;
         this.height = 0;
         this.cacheState = State.UNKNOWN;
@@ -529,131 +497,18 @@ public class StitcherCache {
 
     private void checkReadTaskState() {
         if (readTask != null) {
-            if (!readTask.isDone()) {
-                try {
-                    readTask.get();
-                } catch (Throwable e) {
-                    StellarLog.LOG.error("[StellarCore-StitcherCache] Failed to read stitcher cache file! Please report it.", e);
-                }
+            try {
+                readTask.get();
+                readTask = null;
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException("Interrupted while reading stitcher cache", e);
+            } catch (java.util.concurrent.ExecutionException e) {
+                cacheState = State.UNAVAILABLE;
+                readTask = null;
+                StellarLog.LOG.error("[StellarCore-StitcherCache] Failed to read stitcher cache file!", e);
             }
         }
-    }
-
-    private void fromNBT(NBTTagCompound tag, Stitcher stitcher) {
-        this.holders.clear();
-        this.slots.clear();
-
-        NBTTagList holdersTagList = tag.getTagList("holders", Constants.NBT.TAG_COMPOUND);
-        IntStream.range(0, holdersTagList.tagCount()).mapToObj(holdersTagList::getCompoundTagAt).forEach(holderTag -> {
-            Stitcher.Holder holder = readHolderNBT(holderTag, stitcher);
-            if (holder == null) {
-                StellarLog.LOG.warn("[StellarCore-StitcherCache] Found null holder cache: `{}`, ignored.", holderTag.getString("sprite"));
-                return;
-            }
-            holders.put(holder.getAtlasSprite().getIconName(), holder);
-        });
-
-        NBTTagList slotsTagList = tag.getTagList("slots", Constants.NBT.TAG_COMPOUND);
-        
-        int bound = slotsTagList.tagCount();
-        for (int i = 0; i < bound; i++) {
-            this.slots.add(null);
-        }
-        IntStream.range(0, bound).parallel()
-                .forEach(i -> slots.set(i, readSlotNBT(slotsTagList.getCompoundTagAt(i))));
-
-        width = tag.getInteger("width");
-        height = tag.getInteger("height");
-    }
-
-    private Stitcher.Holder readHolderNBT(NBTTagCompound tag, Stitcher stitcher) {
-        TextureAtlasSprite sprite = cacheFor.getTextureExtry(tag.getString("sprite"));
-        if (sprite == null) {
-            if (tag.getBoolean("empty")) {
-                sprite = cacheFor.getMissingSprite();
-            } else {
-                return null;
-            }
-        }
-
-        AccessorStitcher stitcherAccessor = (AccessorStitcher) stitcher;
-        Stitcher.Holder holder = new Stitcher.Holder(sprite, stitcherAccessor.getMipmapLevelStitcher());
-
-        boolean rotated = tag.getBoolean("rotated");
-        if (holder.isRotated() != rotated) {
-            holder.rotate();
-        }
-
-        int maxTileDimension = stitcherAccessor.getMaxTileDimension();
-        if (maxTileDimension > 0) {
-            holder.setNewDimension(maxTileDimension);
-        }
-
-        return holder;
-    }
-
-    private Stitcher.Slot readSlotNBT(NBTTagCompound tag) {
-        int originX = tag.getInteger("originX");
-        int originY = tag.getInteger("originY");
-        int width = tag.getInteger("width");
-        int height = tag.getInteger("height");
-
-        Stitcher.Slot slot = new Stitcher.Slot(originX, originY, width, height);
-        AccessorStitcherSlot slotAccessor = (AccessorStitcherSlot) slot;
-
-        NBTTagList subSlotsTag = tag.getTagList("subSlots", Constants.NBT.TAG_COMPOUND);
-        if (subSlotsTag.tagCount() > 0) {
-            List<Stitcher.Slot> subSlots = new ArrayList<>();
-            int bound = subSlotsTag.tagCount();
-            for (int i = 0; i < bound; i++) {
-                NBTTagCompound tagAt = subSlotsTag.getCompoundTagAt(i);
-                
-                Stitcher.Slot readSlotNBT = readSlotNBT(tagAt);
-                subSlots.add(readSlotNBT);
-            }
-            slotAccessor.setSubSlots(subSlots);
-        }
-        if (!tag.getBoolean("holderEmpty")) {
-            Stitcher.Holder holder = holders.get(tag.getString("holder"));
-            slotAccessor.setHolder(holder);
-        }
-
-        return slot;
-    }
-
-    private static boolean holderEquals(Stitcher.Holder self, Stitcher.Holder another) {
-        AccessorStitcherHolder selfAccessor = (AccessorStitcherHolder) self;
-        AccessorStitcherHolder anotherHolderAccessor = (AccessorStitcherHolder) another;
-        if (selfAccessor.realWidth() == anotherHolderAccessor.realWidth()) {
-            if (selfAccessor.realHeight() == anotherHolderAccessor.realHeight()) {
-                if (self.isRotated() == another.isRotated()) {
-                    if (selfAccessor.scaleFactor() == anotherHolderAccessor.scaleFactor()) {
-                        return true;
-                    } else {
-                        StellarLog.LOG.warn("[StellarCore-StitcherCache] Holder `{}` and `{}` are not equal (ScaleFactor {} ≠ {}).",
-                                self.getAtlasSprite().getIconName(), another.getAtlasSprite().getIconName(),
-                                selfAccessor.scaleFactor(), anotherHolderAccessor.scaleFactor()
-                        );
-                    }
-                } else {
-                    StellarLog.LOG.warn("[StellarCore-StitcherCache] Holder `{}` and `{}` are not equal (Rotated {} ≠ {}).",
-                            self.getAtlasSprite().getIconName(), another.getAtlasSprite().getIconName(),
-                            self.isRotated(), another.isRotated()
-                    );
-                }
-            } else {
-                StellarLog.LOG.warn("[StellarCore-StitcherCache] Holder `{}` and `{}` are not equal (Height {} ≠ {}).",
-                        self.getAtlasSprite().getIconName(), another.getAtlasSprite().getIconName(),
-                        selfAccessor.realHeight(), anotherHolderAccessor.realHeight()
-                );
-            }
-        } else {
-            StellarLog.LOG.warn("[StellarCore-StitcherCache] Holder `{}` and `{}` are not equal (Width {} ≠ {}).",
-                    self.getAtlasSprite().getIconName(), another.getAtlasSprite().getIconName(),
-                    selfAccessor.realWidth(), anotherHolderAccessor.realWidth()
-            );
-        }
-        return false;
     }
 
     public enum State {

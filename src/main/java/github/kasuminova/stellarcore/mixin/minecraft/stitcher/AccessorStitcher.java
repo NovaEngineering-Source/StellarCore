@@ -14,6 +14,12 @@ public interface AccessorStitcher {
     @Accessor
     int getMaxTileDimension();
 
+    @Accessor
+    int getMaxWidth();
+
+    @Accessor
+    int getMaxHeight();
+
     @Invoker("allocateSlot")
     boolean invokeAllocateSlot(Stitcher.Holder holder);
 
