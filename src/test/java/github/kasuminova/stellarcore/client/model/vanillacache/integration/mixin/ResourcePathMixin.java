@@ -3,6 +3,7 @@ package github.kasuminova.stellarcore.client.model.vanillacache.integration.mixi
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
+import github.kasuminova.stellarcore.asm.InlineHead;
 import github.kasuminova.stellarcore.client.model.vanillacache.ModelCacheMixinIntegrationTest;
 import github.kasuminova.stellarcore.client.model.vanillacache.integration.ModelCacheTarget;
 import net.minecraft.client.renderer.block.model.ModelBlock;
@@ -10,11 +11,19 @@ import net.minecraft.client.resources.IResource;
 import net.minecraft.util.ResourceLocation;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import java.io.Reader;
 
 /** Exercises a foreign path resolver and post-deserialize rewrite, like CIT. */
 @Mixin(ModelCacheTarget.class)
 public class ResourcePathMixin {
+    @InlineHead
+    @Inject(method = "loadModel", at = @At("HEAD"), require = 1)
+    private void observe(ResourceLocation location, CallbackInfoReturnable<ModelBlock> callback) {
+        ModelCacheMixinIntegrationTest.observations++;
+    }
+
     @WrapOperation(method = "loadModel", at = @At(value = "INVOKE", target =
             "Lgithub/kasuminova/stellarcore/client/model/vanillacache/integration/ModelCacheTarget;getModelLocation(Lnet/minecraft/util/ResourceLocation;)Lnet/minecraft/util/ResourceLocation;"), require = 1)
     private ResourceLocation path(ModelCacheTarget target, ResourceLocation location, Operation<ResourceLocation> original) {

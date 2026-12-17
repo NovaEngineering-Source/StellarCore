@@ -31,12 +31,12 @@ public class ModelCacheMixinIntegrationTest {
     private static final String TARGET = BASE + "ModelCacheTarget", LOADER = BASE + "VanillaLoaderTarget";
     private static VanillaModelDiskCache active;
     public static ResourceLocation resolved = new ResourceLocation("test:optifine/cit/actual.json"), identified;
-    public static int rewrites;
+    public static int rewrites, observations;
     public static String parsedTexture;
     public static VanillaModelDiskCache cache() { return active; }
 
     @Test void realWrappersPreserveColdWarmPathsCaptureReloadAndFallback() throws Exception { fork("fixed"); }
-    @Test void legacyWholeMethodCopyReproducesLostCaptureWrapper() throws Exception { fork("legacy-inline"); }
+    @Test void inlineCacheHeadKeepsDeferredCaptureAndForeignSugarWrappers() throws Exception { fork("inline-cache"); }
     @Test void foreignWrapperAlsoWorksOutsideTheCacheOperation() throws Exception { fork("foreign-last"); }
     @Test void installedModernMixinExtrasAlsoExecutesTheRealOperationChain() throws Exception {
         org.junit.jupiter.api.Assumptions.assumeTrue(System.getenv("STELLAR_MIXINEXTRAS_TEST_JAR") != null,
@@ -85,7 +85,7 @@ public class ModelCacheMixinIntegrationTest {
                         method.instructions.set(insn, new MethodInsnNode(Opcodes.INVOKESTATIC,
                                 Type.getInternalName(ModelCacheMixinIntegrationTest.class), "cache",
                                 "()L" + Type.getInternalName(VanillaModelDiskCache.class) + ";", false));
-                if (args[0].equals("legacy-inline") && name.equals(names[0]) && method.name.equals("stellar_core$serveFromDiskCache")) {
+                if (args[0].equals("inline-cache") && name.equals(names[0]) && method.name.equals("stellar_core$serveFromDiskCache")) {
                     if (method.invisibleAnnotations == null) method.invisibleAnnotations = new ArrayList<>();
                     method.invisibleAnnotations.add(new AnnotationNode("Lgithub/kasuminova/stellarcore/asm/InlineHead;"));
                 }
@@ -130,11 +130,11 @@ public class ModelCacheMixinIntegrationTest {
             }
         };
         Class<?> targetClass = executable.loadClass(TARGET), loaderClass = executable.loadClass(LOADER);
-        runBehavior(targetClass, loaderClass, args[0].equals("legacy-inline"));
+        runBehavior(targetClass, loaderClass);
         System.out.println("RESULT=PASS " + args[0]);
     }
 
-    private static void runBehavior(Class<?> type, Class<?> loaderType, boolean legacy) throws Exception {
+    private static void runBehavior(Class<?> type, Class<?> loaderType) throws Exception {
         Path dir = Files.createTempDirectory("model-cache-behavior-"); long seed = 123;
         java.lang.reflect.Field home = net.minecraftforge.fml.relauncher.FMLInjectionData.class.getDeclaredField("minecraftHome");
         home.setAccessible(true); home.set(null, dir.toFile());
@@ -153,9 +153,6 @@ public class ModelCacheMixinIntegrationTest {
         active.saveAsync(dir.toFile()); active.pendingSave().get(10, TimeUnit.SECONDS);
         BlockstateDiskCacheFile.ReadResult states;
         try (DataInputStream in = input(dir.resolve("stellarcore_blockstate_cache_7b.dat"))) { states = BlockstateDiskCacheFile.read(in, seed); }
-        if (legacy) {
-            check(states.entries.isEmpty(), "legacy copy did not reproduce orphaned wrapper"); active.shutdownWriter(); return;
-        }
         check(states.entries.size() == 1 && states.entries.get(blockFile).parts.length == 2, "blockstate capture empty or incomplete");
         VanillaModelSnapshot snapshot;
         try (DataInputStream in = input(dir.resolve("stellarcore_vanilla_model_cache_7b.dat"))) {
@@ -179,6 +176,7 @@ public class ModelCacheMixinIntegrationTest {
             check(resources.blockBytes == blockReads, "warm blockstate reread resources");
         }
         check(rewrites == 4, "postprocessor not executed exactly once per successful load");
+        check(observations == rewrites, "inline HEAD or delayed Sugar wrapper was skipped");
         try (DataOutputStream out = output(dir.resolve("stellarcore_blockstate_cache_7b.dat"))) {
             BlockstateDiskCacheFile.write(out, seed, Collections.singletonMap(blockFile,
                     new BlockstateSnapshot(blockFile, new byte[][]{"{bad json".getBytes(StandardCharsets.UTF_8)})));

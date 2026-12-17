@@ -87,6 +87,42 @@ class HeadInjectionOptimizerTest {
     }
 
     @Test
+    void originalInstructionAndLabelIdentitiesSurviveForDelayedInjectors() throws Exception {
+        final ClassNode owner = read(Type.getInternalName(Fixture.class));
+        final MethodNode handler = owner.methods.stream().filter(method -> method.name.equals("guard")).findFirst().get();
+        inject(owner, handler, Type.VOID_TYPE, false);
+        final MethodNode target = owner.methods.get(owner.methods.size()-1);
+        final InsnList instructions = target.instructions;
+        final LabelNode anchor = new LabelNode();
+        final MethodInsnNode operation = new MethodInsnNode(Opcodes.INVOKESTATIC, "foreign/Hook", "work", "()V", false);
+        target.instructions.insertBefore(target.instructions.getLast(), anchor);
+        target.instructions.insertBefore(target.instructions.getLast(), operation);
+        assertEquals(1, HeadInjectionOptimizer.inline(owner, MIXIN));
+        assertSame(instructions, target.instructions);
+        assertSame(anchor, target.instructions.get(target.instructions.indexOf(anchor)));
+        assertSame(operation, target.instructions.get(target.instructions.indexOf(operation)));
+        assertNoCallbacks(owner, target.name);
+    }
+
+    @Test
+    void laterUnsupportedHandlerCannotPartiallyEditEarlierValidTargets() throws Exception {
+        final ClassNode owner = read(Type.getInternalName(Fixture.class));
+        final MethodNode valid = owner.methods.stream().filter(method -> method.name.equals("guard")).findFirst().get();
+        final MethodNode invalid = owner.methods.stream().filter(method -> method.name.equals("object")).findFirst().get();
+        inject(owner, valid, Type.VOID_TYPE, false);
+        final MethodNode first = owner.methods.get(owner.methods.size()-1);
+        inject(owner, invalid, Type.getType(Object.class), false);
+        final MethodNode second = owner.methods.get(owner.methods.size()-1);
+        invalid.instructions.insert(new VarInsnNode(Opcodes.ALOAD, 1));
+        invalid.instructions.insertBefore(invalid.instructions.getFirst().getNext(), new MethodInsnNode(Opcodes.INVOKESTATIC,
+                "other/Handler", "escape", "(L" + CIR + ";)V", false));
+        final AbstractInsnNode[] a = first.instructions.toArray(), b = second.instructions.toArray();
+        assertThrows(IllegalStateException.class, () -> HeadInjectionOptimizer.inline(owner, MIXIN));
+        assertArrayEquals(a, first.instructions.toArray()); assertArrayEquals(b, second.instructions.toArray());
+        assertTrue(owner.methods.contains(valid)); assertTrue(owner.methods.contains(invalid));
+    }
+
+    @Test
     void everySelectedProductionHandlerHasSingleHeadAndPluginAndValidTransformedStack() throws Exception {
         int total = 0;
         final Path resources = Paths.get("src/main/resources");

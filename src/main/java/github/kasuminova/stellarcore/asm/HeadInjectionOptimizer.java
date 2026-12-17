@@ -37,40 +37,57 @@ final class HeadInjectionOptimizer {
         }
         // Prepare all changes on copies. An unsupported callback shape must never leave
         // a partially edited target if an optional mixin's postApply is rejected.
-        final Map<MethodNode, MethodNode> replacements = new IdentityHashMap<>();
+        final Map<MethodNode, MethodNode> validated = new IdentityHashMap<>();
+        final Map<MethodNode, Set<AbstractInsnNode>> loads = new IdentityHashMap<>();
         int count = 0;
         for (final MethodNode handler : handlers) {
             final Set<AbstractInsnNode> callbackLoads = callbackLoads(owner.name, handler);
+            loads.put(handler, callbackLoads);
             for (final MethodNode original : owner.methods) {
                 if (handlers.contains(original)) continue;
-                MethodNode target = replacements.get(original);
+                MethodNode target = validated.get(original);
                 if (target == null) {
+                    // Most methods contain no call to this handler. Do not clone
+                    // whole unrelated method bodies just to discover that fact.
+                    boolean found = false;
+                    for (AbstractInsnNode insn : original.instructions.toArray())
+                        if (matches(insn, owner.name, handler)) { found = true; break; }
+                    if (!found) continue;
                     target = new MethodNode(Opcodes.ASM5, original.access, original.name, original.desc,
                             original.signature, original.exceptions.toArray(new String[0]));
                     original.accept(target);
                 }
                 boolean changed = false;
                 for (final AbstractInsnNode insn : target.instructions.toArray()) {
-                    if (!(insn instanceof MethodInsnNode)) continue;
-                    final MethodInsnNode call = (MethodInsnNode) insn;
-                    if (call.owner.equals(owner.name) && call.name.equals(handler.name) && call.desc.equals(handler.desc)) {
-                        inlineCall(target, call, handler, callbackLoads);
+                    if (matches(insn, owner.name, handler)) {
+                        inlineCall(target, (MethodInsnNode) insn, handler, callbackLoads);
                         changed = true;
                         count++;
                     }
                 }
-                if (changed) replacements.put(original, target);
+                if (changed) validated.put(original, target);
             }
         }
-        replacements.forEach((original, edited) -> {
-            original.instructions = edited.instructions;
-            original.tryCatchBlocks = edited.tryCatchBlocks;
-            original.localVariables = edited.localVariables;
-            original.maxLocals = edited.maxLocals;
-            original.maxStack = edited.maxStack;
-        });
+        // All shapes have now passed validation. Replay those local edits in the
+        // same order against the real methods. MixinExtras late injectors retain
+        // references to original instruction nodes: replacing the whole InsnList
+        // silently detached their pending WrapOperation/Sugar injection targets.
+        for (final MethodNode handler : handlers) {
+            for (final MethodNode original : owner.methods) {
+                if (!validated.containsKey(original)) continue;
+                for (final AbstractInsnNode insn : original.instructions.toArray())
+                    if (matches(insn, owner.name, handler))
+                        inlineCall(original, (MethodInsnNode) insn, handler, loads.get(handler));
+            }
+        }
         owner.methods.removeAll(handlers);
         return count;
+    }
+
+    private static boolean matches(final AbstractInsnNode insn, final String owner, final MethodNode handler) {
+        if (!(insn instanceof MethodInsnNode)) return false;
+        final MethodInsnNode call = (MethodInsnNode) insn;
+        return call.owner.equals(owner) && call.name.equals(handler.name) && call.desc.equals(handler.desc);
     }
 
     private static Set<AbstractInsnNode> callbackLoads(final String owner, final MethodNode handler) {
