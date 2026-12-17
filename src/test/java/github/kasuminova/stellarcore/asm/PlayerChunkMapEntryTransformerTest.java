@@ -100,16 +100,23 @@ class PlayerChunkMapEntryTransformerTest {
     }
 
     private static byte[] fixture(final boolean srg) throws Exception {
-        final ClassNode node = new ClassNode();
         try (InputStream input = PlayerChunkMapEntryTransformerTest.class.getClassLoader()
                 .getResourceAsStream(TARGET + ".class")) {
             assertNotNull(input);
-            new ClassReader(input).accept(node, ClassReader.EXPAND_FRAMES);
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            byte[] buffer = new byte[8192];
+            for (int n; (n = input.read(buffer)) != -1;) out.write(buffer, 0, n);
+            return fixture(srg, out.toByteArray());
         }
+    }
+
+    static byte[] fixture(final boolean srg, final byte[] bytes) throws Exception {
+        final ClassNode node = new ClassNode();
+        new ClassReader(bytes).accept(node, ClassReader.EXPAND_FRAMES);
         node.superName = "java/lang/Object";
         node.interfaces.clear();
         node.innerClasses.clear();
-        node.fields.removeIf(field -> !Arrays.asList("sentToPlayers", "changes", "changedSectionFilter", "changedBlocks").contains(field.name));
+        node.fields.removeIf(field -> !Arrays.asList("sentToPlayers", "changes", "changedSectionFilter", "changedBlocks", "chunk").contains(field.name));
         for (final FieldNode field : node.fields) field.access = Opcodes.ACC_PUBLIC;
         node.fields.add(new FieldNode(Opcodes.ACC_PUBLIC, "queued", "I", null, null));
         node.fields.add(new FieldNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "threshold", "I", null, null));

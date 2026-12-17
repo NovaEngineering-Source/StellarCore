@@ -7,6 +7,7 @@ import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.FieldInsnNode;
 import org.objectweb.asm.tree.FieldNode;
 import org.objectweb.asm.tree.FrameNode;
@@ -34,7 +35,6 @@ public final class PlayerChunkMapEntryTransformer implements IClassTransformer {
         new ClassReader(basicClass).accept(owner, 0);
         // This transformer can run before Forge's deobfuscation transformer. Resolve
         // Notch names through Forge while retaining the names present in these bytes.
-        final String sent = field(owner, "sentToPlayers", "field_187290_j", "Z");
         final String changes = field(owner, "changes", "field_187287_g", "I");
         final String sections = field(owner, "changedSectionFilter", "field_187288_h", "I");
 
@@ -44,33 +44,36 @@ public final class PlayerChunkMapEntryTransformer implements IClassTransformer {
                     || FMLDeobfuscatingRemapper.INSTANCE.mapMethodName(owner.name, method.name, method.desc).equals("func_187265_a"))) {
                 continue;
             }
-            // Forge sends whole sections once the threshold is reached. Further block
-            // coordinates only need to extend the mask, without scanning/growing the array.
+            // Reuse the original mask update, including any signed-height mapping
+            // installed by another transformer. In particular FFD requires exactly one
+            // y-to-section mapping and patches that mapping after us in Cleanroom.
+            FieldInsnNode sectionWrite = null;
+            for (final AbstractInsnNode insn : method.instructions.toArray()) {
+                if (insn instanceof FieldInsnNode) {
+                    final FieldInsnNode write = (FieldInsnNode) insn;
+                    if (write.getOpcode() == Opcodes.PUTFIELD && write.owner.equals(owner.name)
+                            && write.name.equals(sections) && write.desc.equals("I")) {
+                        if (sectionWrite != null) throw new IllegalStateException("Ambiguous changed-section update");
+                        sectionWrite = write;
+                    }
+                }
+            }
+            if (sectionWrite == null) throw new IllegalStateException("Missing changed-section update");
+            // This point is already inside sentToPlayers and after initial queueing.
+            // Only skip coordinate scanning/storage once the whole-section threshold
+            // is reached; never duplicate the mask calculation in an early return.
             final LabelNode original = new LabelNode();
             final InsnList guard = new InsnList();
-            guard.add(new VarInsnNode(Opcodes.ALOAD, 0));
-            guard.add(new FieldInsnNode(Opcodes.GETFIELD, owner.name, sent, "Z"));
-            guard.add(new JumpInsnNode(Opcodes.IFEQ, original));
             guard.add(new VarInsnNode(Opcodes.ALOAD, 0));
             guard.add(new FieldInsnNode(Opcodes.GETFIELD, owner.name, changes, "I"));
             guard.add(new FieldInsnNode(Opcodes.GETSTATIC, "net/minecraftforge/common/ForgeModContainer", "clumpingThreshold", "I"));
             guard.add(new JumpInsnNode(Opcodes.IF_ICMPLT, original));
-            guard.add(new VarInsnNode(Opcodes.ALOAD, 0));
-            guard.add(new InsnNode(Opcodes.DUP));
-            guard.add(new FieldInsnNode(Opcodes.GETFIELD, owner.name, sections, "I"));
-            guard.add(new InsnNode(Opcodes.ICONST_1));
-            guard.add(new VarInsnNode(Opcodes.ILOAD, 2));
-            guard.add(new InsnNode(Opcodes.ICONST_4));
-            guard.add(new InsnNode(Opcodes.ISHR));
-            guard.add(new InsnNode(Opcodes.ISHL));
-            guard.add(new InsnNode(Opcodes.IOR));
-            guard.add(new FieldInsnNode(Opcodes.PUTFIELD, owner.name, sections, "I"));
             guard.add(new InsnNode(Opcodes.RETURN));
             guard.add(original);
             // Preserve existing frames; computing them would resolve Minecraft classes
             // through the class loader while they are still being transformed.
             guard.add(new FrameNode(Opcodes.F_SAME, 0, null, 0, null));
-            method.instructions.insert(guard);
+            method.instructions.insert(sectionWrite, guard);
 
             final ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
             owner.accept(writer);
