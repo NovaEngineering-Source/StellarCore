@@ -453,7 +453,7 @@ public class Performance {
         @Config.Name("ParallelRandomBlockTicker")
         public boolean parallelRandomBlockTicker = false;
 
-        @Config.Comment("(Client/Server Performance) Improved `World#isValid` / `World#isOutsideBuildHeight` judgement performance, minor performance improvements.")
+        @Config.Comment("(Client/Server Performance) Improved `World#isValid` judgement performance while preserving World build-height checks, minor performance improvements.")
         @Config.RequiresMcRestart
         @Config.LangKey("stellar_core.config.performance.vanilla.worldBlockPosJudgement")
         @Config.Name("WorldBlockPosJudgement")

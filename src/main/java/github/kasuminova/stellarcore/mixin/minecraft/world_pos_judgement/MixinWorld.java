@@ -4,9 +4,10 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
+import org.spongepowered.asm.mixin.Shadow;
 
 @Mixin(World.class)
-public class MixinWorld {
+public abstract class MixinWorld {
 
     /**
      * @author Kasumi_Nova
@@ -22,14 +23,7 @@ public class MixinWorld {
         return x >= -30000000 && z >= -30000000 && x < 30000000 && z < 30000000;
     }
 
-    /**
-     * @author Kasumi_Nova
-     * @reason Faster than vanilla.
-     */
-    @Overwrite
-    public boolean isOutsideBuildHeight(BlockPos pos) {
-        final int y = pos.getY();
-        return y < 0 || y >= 256;
-    }
+    @Shadow
+    public abstract boolean isOutsideBuildHeight(BlockPos pos);
 
 }
