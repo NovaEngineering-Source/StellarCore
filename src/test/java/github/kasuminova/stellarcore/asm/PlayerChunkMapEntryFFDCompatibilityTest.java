@@ -99,6 +99,10 @@ public class PlayerChunkMapEntryFFDCompatibilityTest {
     }
     /** World fixture with FFD's extended range [-64,320); avoids launching Minecraft. */
     public static int storageIndexForChunk(int y, Chunk chunk) { return (y + 64) >> 4; }
+    // FFD 1.8.3 passes a section coordinate instead of a block coordinate.
+    public static int storageIndexForChunkSection(int sectionY, Chunk chunk) {
+        return storageIndexForChunk(sectionY << 4, chunk);
+    }
     public static int packLocalBlockChange(int x, int y, int z) {
         return ((x & 15) << 12) | ((z & 15) << 8) | (y & 255) | ((y & 3840) << 8);
     }
