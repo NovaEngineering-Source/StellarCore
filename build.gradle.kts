@@ -13,7 +13,7 @@ plugins {
 
 // Project properties
 group = "github.kasuminova.stellarcore"
-version = (findProperty("mod_version") as? String)?.trim()?.takeIf { it.isNotEmpty() } ?: "1.6.13"
+version = (findProperty("mod_version") as? String)?.trim()?.takeIf { it.isNotEmpty() } ?: "1.6.14"
 
 // Set the toolchain version to decouple the Java we run Gradle with from the Java used to compile and run the mod
 java {
