@@ -16,7 +16,7 @@ import java.util.concurrent.RecursiveAction;
 public final class ParallelRandomBlockTicker {
     public static final ParallelRandomBlockTicker INSTANCE = new ParallelRandomBlockTicker();
 
-    private static final int PARALLEL_THRESHOLD = 256;
+    private final RandomTickSelectionPolicy policy = new RandomTickSelectionPolicy();
     private ExtendedBlockStorage[] sections = new ExtendedBlockStorage[256];
     private int[] chunkXs = new int[256];
     private int[] chunkZs = new int[256];
@@ -28,8 +28,8 @@ public final class ParallelRandomBlockTicker {
     private int candidateCount;
     private final Slice[] slices;
 
-    private ParallelRandomBlockTicker() {
-        slices = new Slice[Math.max(1, Math.min(8, Runtime.getRuntime().availableProcessors()))];
+    ParallelRandomBlockTicker() {
+        slices = new Slice[Math.max(2, Math.min(8, Runtime.getRuntime().availableProcessors()))];
         for (int i = 0; i < slices.length; i++) {
             slices[i] = new Slice();
         }
@@ -68,16 +68,23 @@ public final class ParallelRandomBlockTicker {
     }
 
     public void execute(final World world, final Random rand, final Profiler profiler) {
+        execute(world, rand, profiler, 0);
+    }
+
+    private int workers() {
+        if (candidateCount < RandomTickSelectionPolicy.MIN_BATCH || sectionCount < 2) {
+            return 1;
+        }
+        final int limit = Math.min(sectionCount, Math.min(StellarEnvironment.getConcurrency(), slices.length));
+        return limit < 2 ? 1 : policy.workers(candidateCount, limit, ForkJoinPool.commonPool());
+    }
+
+    void execute(final World world, final Random rand, final Profiler profiler, final int fixedWorkers) {
         if (sectionCount == 0) {
             return;
         }
         try {
-            final int workers = Math.max(1, Math.min(Math.min(StellarEnvironment.getConcurrency(), slices.length), sectionCount));
-            if (workers == 1 || candidateCount < PARALLEL_THRESHOLD) {
-                select(0, sectionCount);
-            } else {
-                selectParallel(workers);
-            }
+            selectBatch(fixedWorkers == 0 ? workers() : fixedWorkers);
             profiler.startSection("randomTick");
             try {
                 runSelected(world, rand);
@@ -91,19 +98,37 @@ public final class ParallelRandomBlockTicker {
         }
     }
 
+    private void selectBatch(final int workers) {
+        final boolean measure = candidateCount >= RandomTickSelectionPolicy.MIN_BATCH && sectionCount > 1;
+        final long start = measure ? System.nanoTime() : 0L;
+        if (workers == 1) {
+            select(0, sectionCount);
+        } else {
+            selectParallel(workers);
+        }
+        if (measure) {
+            // Include submission and joins, but never block callbacks or failed selections.
+            policy.record(candidateCount, workers, System.nanoTime() - start);
+        }
+    }
+
     private void selectParallel(final int workers) {
-        final int stride = (sectionCount + workers - 1) / workers;
+        final int stride = sectionCount / workers;
+        final int extra = sectionCount % workers;
+        final int callerEnd = stride + (extra == 0 ? 0 : 1);
+        int from = callerEnd;
         int submitted = 0;
         Throwable failure = null;
         try {
             for (int i = 1; i < workers; i++) {
                 final Slice slice = slices[i];
-                slice.from = Math.min(sectionCount, i * stride);
-                slice.to = Math.min(sectionCount, (i + 1) * stride);
+                slice.from = from;
+                from += stride + (i < extra ? 1 : 0);
+                slice.to = from;
                 ForkJoinPool.commonPool().execute(slice);
                 submitted++;
             }
-            select(0, Math.min(stride, sectionCount));
+            select(0, callerEnd);
         } catch (final Throwable thrown) {
             failure = thrown;
         } finally {
