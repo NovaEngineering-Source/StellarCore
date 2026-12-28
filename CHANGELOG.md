@@ -1,6 +1,5 @@
-# 1.6.13
+# 1.6.14
 
-- Textures now load faster during startup and resource reloads, especially when only a few textures have changed.
-- Custom item textures from affected resource packs now display correctly with model caching enabled.
-- Fixed startup crashes and missing models that could occur with parallel model loading enabled.
-- Fixed an issue where StellarCore and JourneyMap treated some blocks as out of bounds in worlds with extended build heights.
+- The server now reuses memory when deciding which chunks to update.
+- When the server is busy, it uses fewer threads to pick blocks for random ticks.
+- IC2 now distributes power in a consistent order, even when network calculations finish out of order.
