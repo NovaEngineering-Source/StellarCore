@@ -8,6 +8,7 @@ import github.kasuminova.stellarcore.common.util.StellarEnvironment;
 import github.kasuminova.stellarcore.common.util.StellarLog;
 import github.kasuminova.stellarcore.mixin.util.AccessorGridData;
 import github.kasuminova.stellarcore.mixin.util.IC2EnergySyncCalcTask;
+import github.kasuminova.stellarcore.mixin.util.IC2GridTransfer;
 import github.kasuminova.stellarcore.mixin.util.IStellarEnergyCalculatorLeg;
 import ic2.api.energy.EnergyNet;
 import ic2.api.energy.tile.IEnergySink;
@@ -75,7 +76,9 @@ public abstract class MixinEnergyCalculatorLeg implements IStellarEnergyCalculat
 
         final AtomicBoolean foundAny = new AtomicBoolean(false);
         try {
-            (fullAsync ? enet.getSources().parallelStream() : enet.getSources().stream()).forEach(tile -> {
+            final Collection<Tile> sources = enet.getSources();
+            final boolean parallel = fullAsync && IC2GridTransfer.availableWorkers(sources.size()) > 0;
+            (parallel ? sources.parallelStream() : sources.stream()).forEach(tile -> {
                 IEnergySource source = (IEnergySource) tile.getMainTile();
                 int packets = 1;
                 double amount;
