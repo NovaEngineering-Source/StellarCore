@@ -14,15 +14,20 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.SequenceInputStream;
+import java.nio.ByteOrder;
 import java.util.Iterator;
 
 public final class AtlasPngReader {
-    private static final int PREFIX_SIZE = 2048;
-    private static final ThreadLocal<byte[]> PREFIX = new ThreadLocal<>();
+    private static final int PREFIX_SIZE = 8192;
+    private static final ThreadLocal<PrefixImageInput> PREFIX = new ThreadLocal<>();
     private final ImageReaderSpi provider;
+    private final boolean reuseInput;
 
     private AtlasPngReader(final ImageReaderSpi provider) {
         this.provider = provider;
+        // A third-party reader may retain the input after dispose().
+        reuseInput = provider.getClass().getClassLoader() == null
+            && "com.sun.imageio.plugins.png.PNGImageReaderSpi".equals(provider.getClass().getName());
     }
 
     /** Preserve format detection when the registry offers competing PNG decoders. */
@@ -40,8 +45,9 @@ public final class AtlasPngReader {
     }
 
     public BufferedImage read(final IResource resource, final TextureAtlasSprite sprite) throws IOException {
-        byte[] prefix = PREFIX.get();
-        if (prefix == null) prefix = new byte[PREFIX_SIZE];
+        PrefixImageInput buffer = PREFIX.get();
+        if (buffer == null) buffer = new PrefixImageInput();
+        final byte[] prefix = buffer.bytes;
         // An animation metadata hook or custom loadSprite can start another read on this thread.
         PREFIX.set(null);
         try (InputStream raw = resource.getInputStream()) {
@@ -54,32 +60,66 @@ public final class AtlasPngReader {
             // PngSizeInfo closes its input. Give it just the buffered bytes, leaving the resource in place.
             final PngSizeInfo header = new PngSizeInfo(new ByteArrayInputStream(prefix, 0, size));
             sprite.loadSprite(header, resource.getMetadata("animation") != null);
-            try (ImageInputStream input = size < prefix.length
-                ? new PrefixImageInput(prefix, size)
-                : ImageIO.createImageInputStream(new SequenceInputStream(new ByteArrayInputStream(prefix), raw))) {
-                if (input == null) throw new IOException("No ImageInputStream for atlas PNG");
-                // ImageReader is mutable. Only its stateless factory is shared by atlas workers.
-                final ImageReader reader = provider.createReaderInstance();
+            if (size < prefix.length) {
+                buffer.size = size;
+                boolean reusable = false;
                 try {
-                    reader.setInput(input, true, true);
-                    return reader.read(0, reader.getDefaultReadParam());
+                    final BufferedImage image = decode(buffer);
+                    reusable = reuseInput && buffer.rewind();
+                    return image;
                 } finally {
-                    reader.dispose();
+                    if (!reusable) {
+                        final PrefixImageInput discarded = buffer;
+                        buffer = null;
+                        discarded.close();
+                    }
                 }
             }
+            try (ImageInputStream input = ImageIO.createImageInputStream(
+                    new SequenceInputStream(new ByteArrayInputStream(prefix), raw))) {
+                if (input == null) throw new IOException("No ImageInputStream for atlas PNG");
+                return decode(input);
+            }
         } finally {
-            PREFIX.set(prefix);
+            PREFIX.set(buffer);
+        }
+    }
+
+    private BufferedImage decode(final ImageInputStream input) throws IOException {
+        final ImageReader reader = provider.createReaderInstance();
+        try {
+            reader.setInput(input, true, true);
+            return reader.read(0, reader.getDefaultReadParam());
+        } finally {
+            reader.dispose();
         }
     }
 
     /** A small encoded sprite fits entirely in the worker buffer and needs no ImageIO cache blocks. */
     private static final class PrefixImageInput extends ImageInputStreamImpl {
-        private final byte[] bytes;
-        private final int size;
+        private final byte[] bytes = new byte[PREFIX_SIZE];
+        private int size;
+        private int marks;
 
-        PrefixImageInput(final byte[] bytes, final int size) {
-            this.bytes = bytes;
-            this.size = size;
+        // ImageInputStreamImpl allocates an 8 KiB scratch array and private mark stacks.
+        // Recycle only after a successful decode with no saved positions left behind.
+        boolean rewind() {
+            if (marks != 0) return false;
+            streamPos = flushedPos = bitOffset = size = 0;
+            byteOrder = ByteOrder.BIG_ENDIAN;
+            return true;
+        }
+
+        @Override
+        public void mark() {
+            super.mark();
+            marks++;
+        }
+
+        @Override
+        public void reset() throws IOException {
+            super.reset();
+            if (marks > 0) marks--;
         }
 
         @Override

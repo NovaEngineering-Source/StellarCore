@@ -1,6 +1,7 @@
 package github.kasuminova.stellarcore.client.texture;
 
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.renderer.texture.PngSizeInfo;
 import net.minecraft.client.resources.SimpleResource;
 import net.minecraft.client.resources.data.AnimationMetadataSection;
 import net.minecraft.client.resources.data.AnimationMetadataSectionSerializer;
@@ -20,6 +21,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -83,6 +85,41 @@ class AtlasPngReaderTest {
         assertNotNull(reader);
         assertThrows(IOException.class, () -> reader.read(resource, new TextureAtlasSprite("invalid") {}));
         assertTrue(resource.closed);
+    }
+
+    @Test
+    void nestedReadsTruncationAndPrefixBoundaryDoNotLeakBytesOrReaderState() throws IOException {
+        final AtlasPngReader reader = AtlasPngReader.forAtlas();
+        assertNotNull(reader);
+        final byte[] red = solid(16, 0xffff0011);
+        final byte[] blue = solid(32, 0xff1122ff);
+        final TextureAtlasSprite nested = new TextureAtlasSprite("nested") {
+            @Override public void loadSprite(PngSizeInfo info, boolean animation) throws IOException {
+                super.loadSprite(info, animation);
+                final BufferedImage inner = reader.read(new TestResource(blue, false), new TextureAtlasSprite("inner") {});
+                assertEquals(0xff1122ff, inner.getRGB(31, 31));
+            }
+        };
+        for (int size : new int[]{8191, 8192, 8193, red.length}) {
+            final TestResource resource = new TestResource(Arrays.copyOf(red, size), false);
+            assertEquals(0xffff0011, reader.read(resource, nested).getRGB(15, 15));
+            assertEquals(1, resource.opens);
+            assertTrue(resource.closed);
+        }
+        final TestResource truncated = new TestResource(Arrays.copyOf(blue, 34), false);
+        assertThrows(IOException.class, () -> reader.read(truncated, new TextureAtlasSprite("broken") {}));
+        assertTrue(truncated.closed);
+        assertEquals(0xffff0011, reader.read(new TestResource(red, false), nested).getRGB(0, 0));
+    }
+
+    private static byte[] solid(final int size, final int color) throws IOException {
+        final BufferedImage image = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < size; y++) {
+            for (int x = 0; x < size; x++) image.setRGB(x, y, color);
+        }
+        final ByteArrayOutputStream encoded = new ByteArrayOutputStream();
+        ImageIO.write(image, "PNG", encoded);
+        return encoded.toByteArray();
     }
 
     private static final class TestResource extends SimpleResource {
